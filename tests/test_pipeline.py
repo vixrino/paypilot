@@ -26,7 +26,7 @@ def test_scripted_stops_at_each_gate_then_completes(tmp_path):
     drain(run_scripted(s, history))
     assert all(v == "done" for v in s.stages.values())
     assert set(s.outputs) == {"payslips_zip", "sepa_xml", "journal_csv", "report_md"}
-    assert "complete" in history[-1]["content"]
+    assert "is closed" in history[-1]["content"]
 
 
 def test_audit_log_records_every_call(tmp_path):

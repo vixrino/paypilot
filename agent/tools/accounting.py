@@ -71,4 +71,4 @@ def post_journal_entries(session: PayrollSession) -> str:
     session.outputs["journal_csv"] = str(path)
     note = "" if sepa_total is not None else " Bank journal skipped: no SEPA file yet."
     return (f"Posted {len(df)} journal lines ({df['journal'].nunique()} journal(s)); "
-            f"total debit = total credit = {df['debit'].sum():,.2f} EUR. Balanced ✔.{note}")
+            f"total debit = total credit = {df['debit'].sum():,.2f} EUR. Balanced.{note}")
