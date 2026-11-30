@@ -122,7 +122,7 @@ GUARDRAILS = [
     ("You approve payments", "No transfer file is created until someone clicks approve. Same for the accounting "
                              "entries."),
     ("Every step is logged", "Each tool call and each approval is timestamped and exportable as JSON."),
-    ("No outside calls except Claude", "No analytics, no web fonts. Offline mode makes no calls at all. The SEPA "
+    ("No outside calls except Claude", "No analytics, fonts served by the app itself. Offline mode makes no calls at all. The SEPA "
                                     "file is a draft and is never sent to a bank."),
 ]
 
