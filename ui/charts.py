@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 from agent.state import PayrollSession
 
 BLUE, AMBER, MUTED, NEUTRAL = "#3478F6", "#C47A3A", "#8A8F99", "#6B7280"
-FONT = dict(family="-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, Roboto, Arial, sans-serif", size=12,
+FONT = dict(family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif", size=12,
             color="#8A8F99")
 
 

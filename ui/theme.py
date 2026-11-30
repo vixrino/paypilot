@@ -2,9 +2,9 @@
 
 import gradio as gr
 
-SANS = ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "Segoe UI", "Roboto", "Helvetica Neue",
-        "Arial", "sans-serif"]
-MONO = ["ui-monospace", "SFMono-Regular", "SF Mono", "Menlo", "Consolas", "monospace"]
+# Inter and JetBrains Mono are bundled in assets/fonts (SIL OFL) and served locally; see app.py.
+SANS = ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Arial", "sans-serif"]
+MONO = ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"]
 
 INK, PAPER = "#0E0F12", "#F7F8FA"
 
