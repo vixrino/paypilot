@@ -13,7 +13,7 @@ STATUS_TEXT = {"pending": "—", "running": "running", "done": "done", "blocked"
 
 def nav(live: bool) -> str:
     status = ('<span class="status live"><i></i>Claude connected</span>' if live else
-              '<span class="status"><i></i>Offline mode · no API key</span>')
+              '<span class="status"><i></i><b class="long">Offline · scripted run, same tools, no Claude</b><b class="short">Offline</b></span>')
     return f"""
 <nav id="pp-nav">
   <div class="mark">{LOGO}<span>PayPilot</span></div>
@@ -26,9 +26,10 @@ def hero() -> str:
     return """
 <section id="pp-hero">
   <div class="eyebrow pp-rise" style="animation-delay:.05s">Payroll · Payments · Accounting</div>
-  <h1 class="pp-rise" style="animation-delay:.12s">Payroll that runs itself.<br>You just sign off.</h1>
-  <p class="pp-rise" style="animation-delay:.2s">PayPilot takes your HR file and runs the whole month: pay, payslips,
-  bank transfers, journal entries and reconciliation. It stops before anything touches money or the books.</p>
+  <h1 class="pp-rise" style="animation-delay:.12s">Catches payroll mistakes<br>before the money goes out.</h1>
+  <p class="pp-rise" style="animation-delay:.2s">PayPilot reads your HR export, computes pay in plain Python and flags what looks wrong:
+  a duplicate employee, pay under minimum wage, a 46% jump. Then it waits for you twice, before the bank
+  transfer file and before the journal entries.</p>
 </section>"""
 
 
@@ -113,8 +114,8 @@ GUARDRAILS = [
     ("You approve payments", "No transfer file is created until someone clicks approve. Same for the accounting "
                              "entries."),
     ("Every step is logged", "Each tool call and each approval is timestamped and exportable as JSON."),
-    ("Nothing leaves the building", "The only outside call is to the Claude API. The SEPA file is a draft and is "
-                                    "never sent to a bank."),
+    ("No outside calls except Claude", "No analytics, no web fonts. Offline mode makes no calls at all. The SEPA "
+                                    "file is a draft and is never sent to a bank."),
 ]
 
 
@@ -126,13 +127,13 @@ def _rows(items: list[tuple[str, str]]) -> str:
 def sections() -> str:
     return f"""
 <section class="pp-section" id="how">
-  <h2>One file in. A closed month out.</h2>
-  <p>The agent works through the same steps your finance team does, in the same order, and shows its work as it goes.</p>
+  <h2>What happens when you press Run</h2>
+  <p>Eight steps, the same ones a payroll accountant does at month end. Each one is a tool call you can open in the chat.</p>
   <div class="pp-list">{_rows(STEPS)}</div>
 </section>
 <section class="pp-section" id="guardrails">
   <h2>It asks before it acts.</h2>
-  <p>Payroll is the one place where a confident mistake is expensive. So the parts that move money stay with you.</p>
+  <p>Paying someone twice is hard to undo. So two steps always wait for a person: the transfer file and the books.</p>
   <div class="pp-list">{_rows(GUARDRAILS)}</div>
 </section>
 <div class="pp-foot"><span>PayPilot · Hugging Face × Anthropic Agents Hackathon</span>

@@ -4,7 +4,7 @@
 "Every month, millions of small companies run payroll with a spreadsheet, a payroll tool, a banking
 portal and an accountant. One person copies numbers between five tools. A duplicate line means paying
 someone twice; a typo means a salary below the legal minimum; an unbalanced journal means a week of
-back-and-forth with the accountant. It's repetitive, high-stakes, and nobody enjoys it."
+back-and-forth with the accountant. And one wrong line pays someone twice."
 
 **0:25 – 1:25 · Live demo**
 "This is PayPilot, an autonomous agent built with smolagents and Claude. I click *Run demo*."
@@ -12,7 +12,7 @@ back-and-forth with the accountant. It's repetitive, high-stakes, and nobody enj
   net. Every number comes from deterministic Python — Claude orchestrates and explains, it never does
   the maths."
 - "It found three anomalies. A duplicate employee — it put that payment on hold. A salary below the
-  minimum wage. And an employee doing 52 hours a week, with net pay up 46 %. It explains each one in
+  minimum wage. And an employee doing almost 52 hours a week, with net pay up 46 %. It explains each one in
   plain language."
 - "Now it wants to create the bank transfer file. It stops: sensitive step, human approval. I click
   *Approve*. Same for the accounting entries — debit equals credit, checked by code."

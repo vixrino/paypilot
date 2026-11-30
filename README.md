@@ -9,13 +9,13 @@ python_version: "3.11"
 app_file: app.py
 pinned: true
 license: mit
-short_description: Autonomous AI agent for payroll and finance workflows
+short_description: Claude agent that checks payroll before you pay
 tags: [agents, smolagents, anthropic, claude, finance, payroll]
 ---
 
 # 💸 PayPilot
 
-> **An autonomous AI agent that streamlines and automates payroll and end-to-end financial workflows.**
+> **A Claude agent that runs a French payroll month, catches errors before payment, and waits for your approval.**
 
 Built for the **Hugging Face × Anthropic Agents Hackathon** with **smolagents** and **Claude**.
 
@@ -35,7 +35,7 @@ PayPilot is an agent that runs the **whole cycle** and asks a human **only when 
 | Ingest | `load_hr_data` | employees, hours, overtime, bonuses, absences, IBAN |
 | Validate | `validate_inputs` | invalid IBAN, > 48 h/week, missing fields, > 20 % vs last month |
 | Compute | `compute_payroll` | gross → net, overtime +25 % / +50 %, contributions, tax at source |
-| Check | `detect_anomalies` | duplicates, negative net, below SMIC, suspicious variations (+ LLM explanation) |
+| Check | `detect_anomalies` | duplicates, negative net, below SMIC, suspicious variations (rule-based; Claude rewords them in live mode) |
 | Payslips | `generate_payslips` | one PDF per employee + ZIP |
 | Payment | `create_sepa_file` 🔒 | SEPA pain.001.001.03 XML **draft** (never sent) |
 | Accounting | `post_journal_entries` 🔒 | 641 / 645 / 421 / 431 / 4421 / 512 entries, debit = credit check |
