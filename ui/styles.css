@@ -217,12 +217,11 @@ html { scroll-behavior: smooth; }
 .dark #pp-trend { background: #000000 !important; }
 .dark #pp-split .bars .point path { fill: #FFFFFF !important; }
 #pp-hero { max-width: 1060px; }
-.gradio-container .html-container, .gradio-container .html-container .prose { overflow: visible !important; }
+.gradio-container .block:has(> .html-container) { overflow: visible !important; }
 .pp-gate { align-items: flex-start; }
 .pp-gate .state.waiting { line-height: 1.5; white-space: nowrap; }
 #pp-window button.secondary { background: var(--background-fill-secondary) !important; }
 #pp-window button.secondary:hover { background: var(--border-color-primary) !important; }
-.pp-note { padding: 0 4px; }
 .pp-gate .pp-ask { margin-top: 6px; font-family: var(--font-mono); font-size: 11.5px; color: var(--body-text-color); }
 .pp-gate .pp-ask b { font-weight: 500; }
 #pp-chips { gap: 8px !important; flex-wrap: wrap; margin-top: 4px; }
