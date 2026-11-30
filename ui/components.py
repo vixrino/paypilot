@@ -16,7 +16,7 @@ def nav(live: bool) -> str:
               '<span class="status"><i></i><b class="long">Offline · scripted run, same tools, no Claude</b><b class="short">Offline</b></span>')
     return f"""
 <nav id="pp-nav">
-  <div class="mark">{LOGO}<span>PayPilot</span></div>
+  <div class="mark">{LOGO}<span>paypilot</span></div>
   <div class="links"><a href="#pp-window">Product</a><a href="#how">How it works</a><a href="#guardrails">Guardrails</a></div>
   {status}
 </nav>"""
@@ -27,7 +27,7 @@ def hero() -> str:
 <section id="pp-hero">
   <div class="eyebrow pp-rise" style="animation-delay:.05s">Payroll · Payments · Accounting</div>
   <h1 class="pp-rise" style="animation-delay:.12s">Catches payroll mistakes <br>before the money goes out.</h1>
-  <p class="pp-rise" style="animation-delay:.2s">PayPilot reads your HR export, computes pay in plain Python and flags what looks wrong:
+  <p class="pp-rise" style="animation-delay:.2s">paypilot reads your HR export, computes pay in plain Python and flags what looks wrong:
   a duplicate employee, pay under minimum wage, a 46% jump. Then it waits for you twice, before the bank
   transfer file and before the journal entries.</p>
 </section>"""
@@ -43,7 +43,7 @@ def titlebar(session: PayrollSession | None = None) -> str:
     return (
         '<div class="pp-titlebar"><span class="dot" style="background:#ff5f57"></span>'
         '<span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>'
-        f'<div class="title">PayPilot — Atelier Nova SAS — {period}</div></div>'
+        f'<div class="title">paypilot · Atelier Nova SAS · {period}</div></div>'
     )
 
 
@@ -144,5 +144,5 @@ def sections() -> str:
   <p>Paying someone twice is hard to undo. So two steps always wait for a person: the transfer file and the books.</p>
   <div class="pp-list">{_rows(GUARDRAILS)}</div>
 </section>
-<div class="pp-foot"><span>PayPilot · Hugging Face × Anthropic Agents Hackathon</span>
+<div class="pp-foot"><span>paypilot · Hugging Face × Anthropic Agents Hackathon</span>
 <span>Simplified French payroll model. Not legal advice. Synthetic data only.</span></div>"""
