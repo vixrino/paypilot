@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 # No network calls other than the Claude API: disable analytics/telemetry and remote cost maps.
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
@@ -14,8 +15,8 @@ from pathlib import Path
 import gradio as gr
 import pandas as pd
 
-from agent.agent import MODEL_ID, has_api_key
 from agent.answers import SUGGESTIONS, answer
+from agent.config import MODEL_ID, has_api_key
 from agent.pipeline import run_agent, run_scripted
 from agent.state import OUTPUT_ROOT, PayrollSession
 from agent.tools.anomalies import LABELS
@@ -24,11 +25,14 @@ from ui.theme import theme
 
 ROOT = Path(__file__).resolve().parent
 FONTS = ROOT / "assets" / "fonts"
-gr.set_static_paths(paths=[FONTS])  # fonts are served by this app, never fetched from a font CDN
+IN_BROWSER = sys.platform == "emscripten"  # the static build runs this file in the browser through Gradio-Lite
+if not IN_BROWSER:
+    gr.set_static_paths(paths=[FONTS])  # fonts are served by this app, never fetched from a font CDN
 
 
 def _font_face(family: str, file: str, weight: str) -> str:
-    url = f"/gradio_api/file={(FONTS / file).as_posix()}"
+    # In the browser build the fonts sit next to index.html on the static site.
+    url = f"assets/fonts/{file}" if IN_BROWSER else f"/gradio_api/file={(FONTS / file).as_posix()}"
     return (f"@font-face {{ font-family: '{family}'; src: url('{url}'); font-weight: {weight}; "
             "font-style: normal; font-display: swap; }\n")
 

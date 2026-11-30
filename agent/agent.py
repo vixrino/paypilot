@@ -11,16 +11,13 @@ from smolagents import ActionStep, FinalAnswerStep, LiteLLMModel, ToolCallingAge
 from smolagents.agents import ToolOutput
 from smolagents.memory import ToolCall
 
+from agent.config import MODEL_ID, has_api_key
 from agent.prompts import INSTRUCTIONS
 from agent.state import PayrollSession
 from agent.tools import build_tools
 
-MODEL_ID = os.environ.get("PAYPILOT_MODEL", "anthropic/claude-sonnet-5-5")
+__all__ = ["MODEL_ID", "build_agent", "build_model", "has_api_key", "stream_agent"]
 Message = dict[str, Any]
-
-
-def has_api_key() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
 def build_model() -> LiteLLMModel:
