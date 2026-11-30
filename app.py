@@ -106,8 +106,10 @@ def render(session: PayrollSession) -> tuple:
         session.chat,
         components.timeline(session),
         components.gate_status(session),
-        gr.update(interactive=gate == "payment", variant="primary" if gate == "payment" else "secondary"),
-        gr.update(interactive=gate == "accounting", variant="primary" if gate == "accounting" else "secondary"),
+        gr.update(interactive=gate == "payment", variant="primary" if gate == "payment" else "secondary",
+                  visible=not session.approvals["payment"]),
+        gr.update(interactive=gate == "accounting", variant="primary" if gate == "accounting" else "secondary",
+                  visible=not session.approvals["accounting"]),
         pd.DataFrame(session.audit.table(), columns=AUDIT_HEADERS),
         components.kpis(session),
         charts.cost_breakdown(session),
@@ -288,7 +290,8 @@ with gr.Blocks(theme=theme, css=CSS, title="PayPilot", analytics_enabled=False) 
                payroll_df, anomalies_df, f_zip, f_sepa, f_journal, f_report, f_audit, report_md, sepa_code]
 
     demo.load(reset, outputs=OUTPUTS)
-    demo_btn.click(run_demo, inputs=[auto_box], outputs=OUTPUTS)
+    demo_btn.click(run_demo, inputs=[auto_box], outputs=OUTPUTS,
+                   js="(a) => { document.getElementById('pp-window')?.scrollIntoView({behavior: 'smooth'}); return a; }")
     run_files.click(run_on_files, inputs=[hr_file, stmt_file, auto_box], outputs=OUTPUTS)
     reset_btn.click(reset, outputs=OUTPUTS)
     approve_pay.click(approve("payment"), inputs=[state, auto_box], outputs=OUTPUTS)

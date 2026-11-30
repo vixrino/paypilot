@@ -90,6 +90,10 @@ html { scroll-behavior: smooth; }
 .pp-gate .what { color: var(--body-text-color-subdued); font-size: 12px; }
 .pp-gate .state { font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
 .pp-gate .state.waiting { color: #C47A3A; } .pp-gate .state.ok { color: var(--body-text-color); }
+.pp-catch { margin: 12px 0 4px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45;
+  background: rgba(196,122,58,.1); border: 1px solid rgba(196,122,58,.35); color: var(--body-text-color); }
+.pp-catch b { font-weight: 600; }
+#pp-approvals button:disabled { opacity: .45; }
 .pp-note { font-size: 12px; line-height: 1.5; color: var(--body-text-color-subdued); }
 
 /* ---------- dashboard ---------- */
