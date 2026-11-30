@@ -1,0 +1,8 @@
+gradio==5.50.0
+smolagents[litellm]==1.26.0
+pandas==2.3.3
+plotly==7.2.0
+reportlab==5.1.0
+lxml==6.2.1
+PyYAML>=6.0
+openpyxl>=3.1
