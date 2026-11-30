@@ -1,7 +1,6 @@
 ---
 title: PayPilot
-emoji: 💸
-colorFrom: indigo
+colorFrom: gray
 colorTo: green
 sdk: gradio
 sdk_version: 5.50.0
@@ -13,108 +12,91 @@ short_description: Claude agent that checks payroll before you pay
 tags: [agents, smolagents, anthropic, claude, finance, payroll]
 ---
 
-# 💸 PayPilot
+# paypilot
 
-> **A Claude agent that runs a French payroll month, catches errors before payment, and waits for your approval.**
+A payroll agent for small French companies. You give it the HR export, it runs the month: pay,
+payslips, the bank transfer file, journal entries and the bank reconciliation. It flags what looks
+wrong and stops before anything touches money or the books.
 
-Built for the **Hugging Face × Anthropic Agents Hackathon** with **smolagents** and **Claude**.
+Built with smolagents and Claude for the Hugging Face x Anthropic Agents Hackathon.
 
-## The problem
+![The demo month, from the first tool call to the dashboard](docs/media/demo.gif)
 
-Every month, a small company's payroll goes through the same fragile chain: HR spreadsheet → payroll
-calculation → checks → payslips → bank transfer → accounting entries → bank reconciliation.
-In an SME this is often one person, five tools and a lot of copy-paste. Errors are expensive
-(a duplicate payment, a salary below minimum wage, an unbalanced journal) and usually found too late.
+## What it does
 
-## The solution
+The agent has nine tools. Each one is plain Python; Claude only decides what to call next and
+explains the results. It never does the arithmetic.
 
-PayPilot is an agent that runs the **whole cycle** and asks a human **only when it matters**:
-
-| Step | Tool (deterministic Python) | Output |
+| Step | Tool | What comes out |
 |---|---|---|
-| Ingest | `load_hr_data` | employees, hours, overtime, bonuses, absences, IBAN |
-| Validate | `validate_inputs` | invalid IBAN, > 48 h/week, missing fields, > 20 % vs last month |
-| Compute | `compute_payroll` | gross → net, overtime +25 % / +50 %, contributions, tax at source |
-| Check | `detect_anomalies` | duplicates, negative net, below SMIC, suspicious variations (rule-based; Claude rewords them in live mode) |
-| Payslips | `generate_payslips` | one PDF per employee + ZIP |
-| Payment | `create_sepa_file` 🔒 | SEPA pain.001.001.03 XML **draft** (never sent) |
-| Accounting | `post_journal_entries` 🔒 | 641 / 645 / 421 / 431 / 4421 / 512 entries, debit = credit check |
-| Reconcile | `reconcile_bank` | matches transfers vs bank statement, lists gaps |
-| Report | `generate_report` | monthly markdown summary and required actions |
+| Ingest | `load_hr_data` | employees, hours, overtime, bonuses, absences, IBANs |
+| Validate | `validate_inputs` | bad IBANs, more than 48 h a week, missing fields, pay up more than 20% |
+| Compute | `compute_payroll` | gross to net, overtime at +25% and +50%, contributions, tax at source |
+| Check | `detect_anomalies` | duplicates, negative net, pay below minimum wage, unusual changes |
+| Payslips | `generate_payslips` | one PDF per person, zipped |
+| Payment | `create_sepa_file` | SEPA pain.001.001.03 XML, a draft that is never sent |
+| Accounting | `post_journal_entries` | entries on 641, 645, 421, 431, 4421 and 512, checked to balance |
+| Reconcile | `reconcile_bank` | transfers matched against the bank statement |
+| Report | `generate_report` | a short markdown report for the month |
 
-🔒 = **human-in-the-loop**: the agent stops and the user must click **Approve** in the UI.
+Payment and accounting are gated. The tools refuse to run until someone presses Approve, and the
+card says exactly what is being released.
 
-**The code computes, the LLM orchestrates and explains.** Claude never does arithmetic: it decides
-which tool to call, reads the results and explains anomalies in plain language.
+![The sign-off card while the payment step waits](docs/media/sign-off.png)
 
-## Demo
+## The demo company
 
-Click **“Run demo with sample company”**. The synthetic company *Atelier Nova SAS* (25 employees) contains:
+Atelier Nova SAS is made up: 25 employees, six months of history and a bank statement. Some mistakes
+are planted on purpose:
 
-- 3 deliberate anomalies: a **duplicate employee** (E025, payment put on hold), a **salary below SMIC** (E024)
-  and **excessive overtime** with a +46 % jump (E012);
-- 1 deliberate bank discrepancy: transfer **E017** was debited **€50 less** than instructed.
+- E025 is a copy of E008 (same name and IBAN). Its payment is held.
+- E024 is paid below minimum wage.
+- E012 did almost 52 hours a week and their net pay jumped 46%.
+- The bank debited E017 €50 less than the transfer file said.
 
-Watch the pipeline timeline light up, approve the payment and accounting steps, then open
-**Dashboard** (KPIs and charts) and **Outputs** (payslips ZIP, SEPA XML, journal CSV, report, audit log).
+The run finds all four. The dashboard shows the cost split, the last six months and every line.
 
-Without an `ANTHROPIC_API_KEY`, the app runs in **offline demo mode**: same tools, same gates and audit
-log, with templated narration instead of Claude.
+![Dashboard after the run](docs/media/dashboard.png)
 
-## Architecture
+Without an `ANTHROPIC_API_KEY` the app runs a scripted version: same tools, same gates, same audit
+log, and the chat answers questions from the month's data ("why is E012 flagged?").
 
-```mermaid
-flowchart LR
-    U([User]) -->|chat · uploads · approvals| UI[Gradio app]
-    UI --> A[smolagents ToolCallingAgent<br/>Claude via LiteLLM]
-    A -->|tool calls| T{{9 deterministic tools}}
-    T --> L[(Audit log JSON)]
-    T --> Y[(config/rates.yaml)]
-    T --> O[/PDF · XML · CSV · MD/]
-```
-
-```
-app.py                 Gradio UI (hero, Agent, Dashboard, Outputs, About)
-agent/agent.py         smolagents ToolCallingAgent + LiteLLMModel("anthropic/claude-sonnet-5-5")
-agent/pipeline.py      agent runner + offline scripted runner, both gate-aware
-agent/state.py         per-user session, stage tracking, approval gates
-agent/audit.py         timestamped audit log
-agent/tools/*.py       the 9 deterministic tools (+ IBAN helpers) and their @tool wrappers
-config/rates.yaml      simplified, editable French payroll rates
-data/                  synthetic sample company, 6-month history, bank statement
-scripts/generate_data.py   regenerates the synthetic dataset
-tests/                 pytest: payroll maths, accounting balance, SEPA schema, pipeline, agent loop
-```
-
-**Guardrails**
-- Human approval before the SEPA file and the journal entries.
-- Audit log of every tool call and decision (UTC timestamps), shown live and exportable as JSON.
-- No network calls other than the Claude API (Gradio analytics off, no external fonts, LiteLLM local cost map).
-
-## Run locally
+## Run it
 
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-export ANTHROPIC_API_KEY=sk-ant-...   # optional: without it, offline demo mode
-pytest                                # 32 tests
+export ANTHROPIC_API_KEY=sk-ant-...   # optional
 python app.py                         # http://127.0.0.1:7860
+pytest
 ```
 
-Regenerate the synthetic data with `python scripts/generate_data.py`.
-Use another model with `PAYPILOT_MODEL=anthropic/<model-id>`.
+`python scripts/generate_data.py` rebuilds the demo data. `PAYPILOT_MODEL` picks another Claude
+model (default `anthropic/claude-sonnet-5-5`). Deploying to a Space is in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Layout
+
+```
+app.py              Gradio app: layout, handlers, rendering
+agent/agent.py      smolagents ToolCallingAgent on Claude through LiteLLM
+agent/pipeline.py   live runner and offline scripted runner, both stop at the gates
+agent/answers.py    offline answers to common questions
+agent/state.py      session, stages, approval gates
+agent/audit.py      timestamped log of every call and approval
+agent/tools/        the nine tools
+config/rates.yaml   the payroll rates, editable
+data/               demo company, history, bank statement
+ui/                 theme, CSS, HTML pieces, charts
+tests/              payroll maths, balance, SEPA schema, pipeline, agent loop
+```
+
+The only network call is to the Claude API. Gradio analytics are off, LiteLLM uses its local cost
+map and the fonts (Inter, JetBrains Mono, both SIL OFL) are served by the app.
 
 ## Limits
 
-- **Simplified model, not legal advice.** Illustrative rates; no collective agreements, part-time
-  proration, benefits in kind, sick-pay rules or DSN filing.
-- **Synthetic data only.** Every person, IBAN and company is fictional.
-- The SEPA file is a **draft** for review; nothing is ever sent to a bank.
-- One country (FR) is configured; other countries need a new `rates.yaml`.
+This is a simplified French payroll model, not legal advice. The rates are illustrative and it
+ignores collective agreements, part-time proration, benefits in kind, sick pay and DSN filing. All
+the data is synthetic. Nothing is ever sent to a bank.
 
-## Team
-
-Team PayPilot — Hugging Face × Anthropic Agents Hackathon. See [docs/PITCH.md](docs/PITCH.md) for the
-2-minute pitch and [docs/DEPLOY.md](docs/DEPLOY.md) for deployment.
-
-License: MIT.
+MIT licence. The two-minute pitch is in [docs/PITCH.md](docs/PITCH.md).
