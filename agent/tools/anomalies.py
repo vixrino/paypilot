@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from agent.state import PayrollSession
 
+LABELS = {"duplicate_employee": "Duplicate record", "below_minimum_wage": "Below minimum wage",
+          "suspicious_variation": "Unusual change", "net_negative": "Negative net pay"}
 EXPLANATIONS = {
     "duplicate_employee": "Two records share the same name or IBAN: paying both would double-pay one person. "
                           "Payment for the later record is put on hold until HR confirms.",
@@ -20,7 +22,7 @@ def _prev_net(session: PayrollSession) -> dict[str, float]:
     if hist is None or hist.empty:
         return {}
     last = hist[hist["mois"] == hist["mois"].max()]
-    return dict(zip(last["id"].astype(str), last["net"].astype(float)))
+    return dict(zip(last["id"].astype(str), last["net"].astype(float), strict=True))
 
 
 def detect_anomalies(session: PayrollSession) -> str:

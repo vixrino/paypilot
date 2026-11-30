@@ -28,7 +28,7 @@ def test_bonus_and_absence(rates):
 
 
 def test_net_and_employer_cost(rates):
-    res, lines = compute_employee(emp(taux_pas=0.05), rates)
+    res, _ = compute_employee(emp(taux_pas=0.05), rates)
     # employee contributions from rates.yaml: 6.9+0.4+4.01 on gross (below cap) + 9.7 on 98.25%
     expected_emp = 3000 * (0.069 + 0.004 + 0.0401) + 3000 * 0.9825 * 0.097
     assert res["employee_contrib"] == pytest.approx(expected_emp, abs=0.05)
@@ -42,7 +42,7 @@ def test_net_and_employer_cost(rates):
 
 def test_ceiling_applies_above_pmss(rates):
     _, lines = compute_employee(emp(salaire_base=8000.0), rates)
-    capped = next(l for l in lines if l["code"] == "VIEIL_PLAF")
+    capped = next(line for line in lines if line["code"] == "VIEIL_PLAF")
     assert capped["base"] == rates["pmss"]
 
 

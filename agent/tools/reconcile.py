@@ -29,7 +29,8 @@ def reconcile(payments: list[dict], statement: pd.DataFrame, period: str) -> dic
                                "bank": paid, "difference": r2(paid - p["amount"])})
         else:
             matched.append(p["end_to_end_id"])
-    unexpected = [{"reference": ref, "label": l["label"], "bank": r2(-float(l["amount"]))} for ref, l in by_ref.items()]
+    unexpected = [{"reference": ref, "label": line["label"], "bank": r2(-float(line["amount"]))}
+                  for ref, line in by_ref.items()]
     return {"matched": matched, "mismatched": mismatched, "missing": missing, "unexpected": unexpected,
             "ignored_lines": int(len(stmt) - len(salary))}
 

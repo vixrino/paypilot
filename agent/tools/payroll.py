@@ -68,10 +68,10 @@ def contribution_lines(gross: float, rates: dict) -> list[dict[str, Any]]:
 def compute_employee(row: pd.Series | dict, rates: dict) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     g = gross_components(row, rates)
     lines = contribution_lines(g["gross"], rates)
-    employee_contrib = r2(sum(l["employee"] for l in lines))
-    employer_contrib = r2(sum(l["employer"] for l in lines))
+    employee_contrib = r2(sum(line["employee"] for line in lines))
+    employer_contrib = r2(sum(line["employer"] for line in lines))
     net_before_tax = r2(g["gross"] - employee_contrib)
-    non_deductible = r2(sum(l["employee"] for l in lines if l["taxable"]))
+    non_deductible = r2(sum(line["employee"] for line in lines if line["taxable"]))
     taxable = r2(net_before_tax + non_deductible)
     pas_rate = _num(row.get("taux_pas")) if not pd.isna(row.get("taux_pas", None)) else rates["default_pas_rate"]
     pas = r2(max(taxable, 0.0) * pas_rate)

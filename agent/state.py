@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import pandas as pd
 import yaml
@@ -133,7 +134,7 @@ class PayrollSession:
             status = "error"
             if stage:
                 self.stages[stage] = "error"
-        except Exception as exc:  # noqa: BLE001 - surfaced to the agent and audit log
+        except Exception as exc:
             result = f"ERROR: {type(exc).__name__}: {exc}"
             status = "error"
             if stage:

@@ -11,7 +11,8 @@ at a human-approval gate until `session.approve(...)` is called.
 from __future__ import annotations
 
 import time
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 from agent.prompts import DEMO_TASK, RESUME_TASK
 from agent.state import APPROVAL_REQUIRED, GATED_TOOLS, TOOL_TO_STAGE, PayrollSession

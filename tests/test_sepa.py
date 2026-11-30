@@ -24,7 +24,7 @@ def test_validates_against_schema(sepa_doc):
 
 
 def test_counts_and_control_sum(sepa_doc):
-    session, doc = sepa_doc
+    _, doc = sepa_doc
     ns = {"p": NS}
     amounts = [Decimal(a.text) for a in doc.findall(".//p:InstdAmt", ns)]
     assert doc.findtext(".//p:GrpHdr/p:NbOfTxs", namespaces=ns) == str(len(amounts)) == "24"
@@ -34,8 +34,8 @@ def test_counts_and_control_sum(sepa_doc):
 
 
 def test_held_payment_excluded(sepa_doc):
-    session, doc = sepa_doc
-    ids = [e.text for e in doc.findall(".//{%s}EndToEndId" % NS)]
+    _, doc = sepa_doc
+    ids = [e.text for e in doc.findall(f".//{{{NS}}}EndToEndId")]
     assert "SAL-2026-11-E025" not in ids
     assert "SAL-2026-11-E008" in ids
 

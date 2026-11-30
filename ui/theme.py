@@ -7,7 +7,7 @@ SANS = ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "A
 MONO = ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"]
 
 # PayPilot charter v2.0: Noir, Lime (on dark only), Blanc, Craie, Graphite, Alerte (anomalies only).
-NOIR, LIME, BLANC, CRAIE, GRAPHITE, ALERTE = "#111111", "#C6F432", "#FFFFFF", "#F4F4F2", "#6B6B6B", "#D9480F"
+NOIR, LIME, BLANC, CRAIE, GRAPHITE = "#111111", "#C6F432", "#FFFFFF", "#F4F4F2", "#6B6B6B"  # Alerte #D9480F: styles.css
 LINE, LINE_DARK = "#E4E4E0", "#2A2A2A"
 
 theme = gr.themes.Base(

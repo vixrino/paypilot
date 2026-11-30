@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from lxml import etree
@@ -26,7 +26,7 @@ def _amount(x: float) -> str:
 
 def build_pain001(payments: list[dict], company: dict, period: str, execution_date: str,
                   created: datetime | None = None) -> bytes:
-    created = created or datetime.now(timezone.utc)
+    created = created or datetime.now(UTC)
     msg_id = f"PAYPILOT-{period}-{created:%Y%m%d%H%M%S}"
     total = sum(Decimal(_amount(p["amount"])) for p in payments)
     root = etree.Element(f"{{{NS}}}Document", nsmap={None: NS})
