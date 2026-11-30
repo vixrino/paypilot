@@ -15,6 +15,7 @@ import gradio as gr  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from agent.agent import MODEL_ID, has_api_key  # noqa: E402
+from agent.answers import SUGGESTIONS, answer  # noqa: E402
 from agent.pipeline import run_agent, run_scripted  # noqa: E402
 from agent.state import OUTPUT_ROOT, PayrollSession  # noqa: E402
 from ui import charts, components  # noqa: E402
@@ -88,6 +89,14 @@ flowchart LR
 ### Team
 Built for the Hugging Face × Anthropic Agents Hackathon by **Team paypilot**.
 """
+
+
+EMPTY_CHAT = """**Nothing has run yet.**
+
+Press **Run the demo month** above. The agent reads 25 employees, checks them, computes pay and flags anything odd.
+It stops twice and waits for you: before the bank transfer file, and before the journal entries.
+
+The first sign-off comes up after about 3 seconds. You can ask questions here at any point."""
 
 
 # --------------------------------------------------------------------------- rendering
@@ -213,12 +222,26 @@ def chat(message: str, session: PayrollSession | None, auto_approve: bool):
     if any(w in message.lower() for w in ("run", "start", "go", "payroll", "continue", "lance")):
         yield from drive(session, auto_approve, getattr(session, "files", {}))
         return
-    done = [k for k, v in session.stages.items() if v == "done"]
-    session.chat.append({"role": "assistant", "content": (
-        "No API key is set here, so I can't chat freely. I can still run the month end to end: type **run** "
-        "or press **Run the demo month**."
-        + (f"\n\nDone so far: {', '.join(done)}." if done else ""))})
+    reply = answer(session, message)
+    if reply is None:
+        reply = ("Without an API key I can only answer from this month's data. Try a question about an employee "
+                 "(an ID like E012 or a name), who is on hold, the flags, the total cost or the bank check.")
+    session.chat.append({"role": "assistant", "content": reply})
     yield render(session)
+
+
+def ask(question: str):
+    def handler(session: PayrollSession | None, auto_approve: bool):
+        yield from chat(question, session, auto_approve)
+    return handler
+
+
+def lock():
+    return [gr.update(interactive=False)] * 3 + [gr.update(value="Running…", interactive=False)]
+
+
+def unlock():
+    return [gr.update(interactive=True)] * 3 + [gr.update(value="Run the demo month", interactive=True)]
 
 
 def reset():
@@ -246,12 +269,14 @@ with gr.Blocks(theme=theme, css=CSS, title="paypilot", analytics_enabled=False) 
                     with gr.Column(scale=3):
                         chatbot = gr.Chatbot(type="messages", height=560, show_label=False, elem_id="pp-chat",
                                              layout="bubble",
-                                             placeholder="Press **Run the demo month** and the agent will work "
-                                                         "through November for the demo company.")
+                                             placeholder=EMPTY_CHAT)
                         with gr.Row():
                             msg = gr.Textbox(placeholder="Ask something, e.g. why is E012 flagged?",
                                              show_label=False, scale=5, container=False)
                             send = gr.Button("Send", variant="secondary", scale=1, min_width=80, elem_id="pp-send")
+                        with gr.Row(elem_id="pp-chips"):
+                            chips = [gr.Button(q, size="sm", variant="secondary", elem_classes="pp-chip")
+                                     for q in SUGGESTIONS]
                     with gr.Column(scale=2, elem_id="pp-side"):
                         with gr.Group(elem_id="pp-approvals"):
                             gate_md = gr.HTML()
@@ -303,9 +328,14 @@ with gr.Blocks(theme=theme, css=CSS, title="paypilot", analytics_enabled=False) 
                payroll_df, anomalies_df, f_zip, f_sepa, f_journal, f_report, f_audit, report_md, sepa_code]
 
     demo.load(reset, outputs=OUTPUTS)
-    demo_btn.click(run_demo, inputs=[auto_box], outputs=OUTPUTS,
-                   js="(a) => { document.getElementById('pp-window')?.scrollIntoView({behavior: 'smooth'}); return a; }")
-    run_files.click(run_on_files, inputs=[hr_file, stmt_file, auto_box], outputs=OUTPUTS)
+    LOCKED = [reset_btn, run_files, send, demo_btn]
+    demo_btn.click(lock, outputs=LOCKED,
+                   js="() => { document.getElementById('pp-window')?.scrollIntoView({behavior: 'smooth'}); }") \
+        .then(run_demo, inputs=[auto_box], outputs=OUTPUTS).then(unlock, outputs=LOCKED)
+    run_files.click(lock, outputs=LOCKED).then(run_on_files, inputs=[hr_file, stmt_file, auto_box], outputs=OUTPUTS) \
+        .then(unlock, outputs=LOCKED)
+    for chip, question in zip(chips, SUGGESTIONS):
+        chip.click(ask(question), inputs=[state, auto_box], outputs=OUTPUTS)
     reset_btn.click(reset, outputs=OUTPUTS)
     approve_pay.click(approve("payment"), inputs=[state, auto_box], outputs=OUTPUTS)
     approve_acc.click(approve("accounting"), inputs=[state, auto_box], outputs=OUTPUTS)
