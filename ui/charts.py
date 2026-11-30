@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 
 from agent.state import PayrollSession
 
-BLUE, AMBER, MUTED = "#3478F6", "#C47A3A", "#8A8F99"
+BLUE, AMBER, MUTED, NEUTRAL = "#3478F6", "#C47A3A", "#8A8F99", "#6B7280"
 FONT = dict(family="-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, Roboto, Arial, sans-serif", size=12,
             color="#8A8F99")
 
@@ -43,12 +43,12 @@ def cost_breakdown(session: PayrollSession) -> go.Figure:
     total = sum(v for _, v in parts)
     labels, values = zip(*parts)
     fig = go.Figure(go.Bar(
-        x=values, y=labels, orientation="h", marker=dict(color=BLUE, cornerradius=4), width=0.55,
+        x=values, y=labels, orientation="h", marker=dict(color=NEUTRAL, cornerradius=2), width=0.38,
         text=[f"€{v:,.0f} · {v / total:.0%}" for v in values], textposition="outside", cliponaxis=False,
         hovertemplate="%{y}: €%{x:,.2f}<extra></extra>",
     ))
     fig = _layout(fig, title)
-    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
+    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", ticklabelstandoff=10, linecolor="rgba(0,0,0,0)")
     fig.update_xaxes(visible=False, range=[0, max(values) * 1.35])
     return fig
 
@@ -68,12 +68,14 @@ def trend(session: PayrollSession) -> go.Figure:
     for col, name, color in (("cost", "Employer cost", BLUE), ("gross", "Gross payroll", AMBER)):
         fig.add_trace(go.Scatter(
             x=monthly["mois"], y=monthly[col], name=name, mode="lines+markers+text",
-            line=dict(color=color, width=2), marker=dict(size=8, line=dict(color="white", width=2)),
+            line=dict(color=color, width=2),
+            marker=dict(size=[0] * (len(monthly) - 1) + [9], color=color),
             text=[""] * (len(monthly) - 1) + [f"{name}: €{monthly[col].iloc[-1]:,.0f}"],
             textposition="top left", textfont=dict(size=11),
             hovertemplate=f"{name}: €%{{y:,.0f}}<extra></extra>",
         ))
     fig = _layout(fig, title)
-    fig.update_layout(hovermode="x unified")
-    fig.update_yaxes(tickformat=",.0f", tickprefix="€", rangemode="tozero")
+    fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=1.08, x=0, yanchor="bottom"))
+    fig.update_xaxes(dtick="M1", tickformat="%b")
+    fig.update_yaxes(tickformat=",.0f", tickprefix="€", nticks=5)
     return fig
