@@ -15,6 +15,8 @@ html { scroll-behavior: smooth; }
 #pp-nav .status i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px;
   background: #C47A3A; vertical-align: 1px; }
 #pp-nav .status.live i { background: #28C840; }
+#pp-nav .status b { font-weight: 400; } #pp-nav .status .short { display: none; }
+@media (max-width: 720px) { #pp-nav .status .long { display: none; } #pp-nav .status .short { display: inline; } }
 @media (max-width: 720px) { #pp-nav .links { display: none; } }
 
 /* ---------- hero ---------- */

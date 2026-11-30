@@ -35,8 +35,9 @@ AUDIT_HEADERS = ["Time (UTC)", "By", "Action", "Status", "ms", "Result"]
 ABOUT_MD = f"""
 ### How it's built
 
-A smolagents `ToolCallingAgent` running on Claude (`{MODEL_ID}`, through LiteLLM). The model decides what to
-do next and explains what it found. Every number comes from plain Python.
+A smolagents `ToolCallingAgent` running on Claude (`{MODEL_ID}`, through LiteLLM). In live mode Claude picks
+the next tool and explains what it found. Without a key the same tools run in a fixed order. Every number comes from
+plain Python, and Claude cannot skip a sign-off: the two gated tools refuse to run until a person approves.
 
 ```mermaid
 flowchart LR
