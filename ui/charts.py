@@ -13,9 +13,9 @@ FONT = dict(family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, 
             color="#8A8F99")
 
 
-def _layout(fig: go.Figure, title: str) -> go.Figure:
+def _layout(fig: go.Figure) -> go.Figure:
     fig.update_layout(
-        title=None, font=FONT, height=300,
+        font=FONT, height=300,
         margin=dict(l=4, r=16, t=12, b=4), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         hoverlabel=dict(font=FONT), legend=dict(orientation="h", y=-0.12, x=0),
     )
@@ -24,8 +24,8 @@ def _layout(fig: go.Figure, title: str) -> go.Figure:
     return fig
 
 
-def _empty(title: str) -> go.Figure:
-    fig = _layout(go.Figure(), title)
+def _empty() -> go.Figure:
+    fig = _layout(go.Figure())
     fig.add_annotation(text="Nothing yet. Run the demo first.", showarrow=False, font=dict(color=MUTED))
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
@@ -34,21 +34,20 @@ def _empty(title: str) -> go.Figure:
 
 def cost_breakdown(session: PayrollSession) -> go.Figure:
     """Where each euro of employer cost goes (single series → one hue, labelled bars)."""
-    title = "Employer cost breakdown — gross vs net vs contributions"
     p = session.payroll
     if p is None:
-        return _empty(title)
+        return _empty()
     parts = [("Net paid to employees", p["net_pay"].sum()), ("Income tax withheld", p["pas"].sum()),
              ("Employee contributions", p["employee_contrib"].sum()),
              ("Employer contributions", p["employer_contrib"].sum())]
     total = sum(v for _, v in parts)
-    labels, values = zip(*parts)
+    labels, values = zip(*parts, strict=True)
     fig = go.Figure(go.Bar(
         x=values, y=labels, orientation="h", marker=dict(color=NOIR, cornerradius=4), width=0.38,
         text=[f"€{v:,.0f} · {v / total:.0%}" for v in values], textposition="outside", cliponaxis=False,
         hovertemplate="%{y}: €%{x:,.2f}<extra></extra>",
     ))
-    fig = _layout(fig, title)
+    fig = _layout(fig)
     fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", ticklabelstandoff=10, linecolor="rgba(0,0,0,0)")
     fig.update_xaxes(visible=False, range=[0, max(values) * 1.35])
     return fig
@@ -56,10 +55,9 @@ def cost_breakdown(session: PayrollSession) -> go.Figure:
 
 def trend(session: PayrollSession) -> go.Figure:
     """Six months of history plus the current period, gross payroll and employer cost (same € axis)."""
-    title = "Payroll trend — last 6 months + current"
     hist = session.history
     if hist is None or hist.empty:
-        return _empty(title)
+        return _empty()
     monthly = hist.groupby("mois").agg(gross=("brut", "sum"), cost=("cout_employeur", "sum")).reset_index()
     if session.payroll is not None:
         p = session.payroll
@@ -75,7 +73,7 @@ def trend(session: PayrollSession) -> go.Figure:
             textposition="top left", textfont=dict(size=11, color="#DDDDDD"),
             hovertemplate=f"{name}: €%{{y:,.0f}}<extra></extra>",
         ))
-    fig = _layout(fig, title)
+    fig = _layout(fig)
     fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=1.08, x=0, yanchor="bottom",
                                                         font=dict(color="#BBBBBB")))
     fig.update_xaxes(dtick="M1", tickformat="%b")

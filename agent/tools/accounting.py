@@ -41,8 +41,8 @@ def build_entries(payable: pd.DataFrame, period: str, sepa_total: float | None) 
         rows += [("BQ", "421", f"Salary transfer {period}", sepa_total, 0),
                  ("BQ", "512", f"Salary transfer {period}", 0, sepa_total)]
     df = pd.DataFrame([
-        {"journal": j, "date": date, "account": a, "account_label": ACCOUNTS[a], "label": l,
-         "debit": r2(d), "credit": r2(c)} for j, a, l, d, c in rows
+        {"journal": j, "date": date, "account": a, "account_label": ACCOUNTS[a], "label": label,
+         "debit": r2(d), "credit": r2(c)} for j, a, label, d, c in rows
     ], columns=COLUMNS)
     # Absorb cent-level rounding from summing per-employee values into the net line.
     paie = df["journal"] == "PAIE"

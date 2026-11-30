@@ -9,17 +9,18 @@ os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
-from pathlib import Path  # noqa: E402
+from pathlib import Path
 
-import gradio as gr  # noqa: E402
-import pandas as pd  # noqa: E402
+import gradio as gr
+import pandas as pd
 
-from agent.agent import MODEL_ID, has_api_key  # noqa: E402
-from agent.answers import SUGGESTIONS, answer  # noqa: E402
-from agent.pipeline import run_agent, run_scripted  # noqa: E402
-from agent.state import OUTPUT_ROOT, PayrollSession  # noqa: E402
-from ui import charts, components  # noqa: E402
-from ui.theme import theme  # noqa: E402
+from agent.agent import MODEL_ID, has_api_key
+from agent.answers import SUGGESTIONS, answer
+from agent.pipeline import run_agent, run_scripted
+from agent.state import OUTPUT_ROOT, PayrollSession
+from agent.tools.anomalies import LABELS
+from ui import charts, components
+from ui.theme import theme
 
 ROOT = Path(__file__).resolve().parent
 FONTS = ROOT / "assets" / "fonts"
@@ -41,8 +42,6 @@ PAYROLL_COLUMNS = {"id": "ID", "nom": "Employee", "poste": "Role", "gross": "Gro
 ANOMALY_COLUMNS = ["employee_id", "name", "rule", "severity", "detail", "payment_hold"]
 ANOMALY_HEADERS = {"employee_id": "ID", "name": "Employee", "rule": "Rule", "severity": "Severity", "detail": "Detail",
                    "payment_hold": "Held"}
-RULE_NAMES = {"duplicate_employee": "Duplicate record", "below_minimum_wage": "Below minimum wage",
-              "suspicious_variation": "Unusual change", "net_negative": "Negative net pay"}
 AUDIT_HEADERS = ["Time (UTC)", "By", "Action", "Status", "ms", "Result"]
 
 ABOUT_MD = f"""
@@ -111,14 +110,14 @@ def render(session: PayrollSession) -> tuple:
     if session.payroll is not None:
         payroll_df = session.payroll[list(PAYROLL_COLUMNS)].rename(columns=PAYROLL_COLUMNS)
         payroll_df["Employee"] = [f"{n} · held" if i in session.on_hold else n
-                                  for i, n in zip(session.payroll["id"], payroll_df["Employee"])]
+                                  for i, n in zip(session.payroll["id"], payroll_df["Employee"], strict=True)]
         for col in list(PAYROLL_COLUMNS.values())[3:]:
             payroll_df[col] = payroll_df[col].map(lambda v: f"{v:,.2f}")
     else:
         payroll_df = pd.DataFrame(columns=list(PAYROLL_COLUMNS.values()))
     anomalies_df = pd.DataFrame(session.anomalies or [], columns=ANOMALY_COLUMNS).rename(columns=ANOMALY_HEADERS)
     anomalies_df["Held"] = anomalies_df["Held"].map({True: "Yes", False: "—"})
-    anomalies_df["Rule"] = anomalies_df["Rule"].map(lambda r: RULE_NAMES.get(r, r))
+    anomalies_df["Rule"] = anomalies_df["Rule"].map(lambda r: LABELS.get(r, r))
     anomalies_df["Severity"] = anomalies_df["Severity"].str.capitalize()
     gate = session.pending_gate()
     sepa_preview = Path(session.outputs["sepa_xml"]).read_text(encoding="utf-8")[:6000] \
@@ -161,7 +160,7 @@ def drive(session: PayrollSession, auto_approve: bool, files: dict, task: str | 
         try:
             for _ in _runner(session, files, task):
                 yield render(session)
-        except Exception as exc:  # noqa: BLE001 - never crash the demo
+        except Exception as exc:
             session.force_offline = True
             session.chat.append({"role": "assistant", "content": (
                 f"Claude is unavailable ({type(exc).__name__}: {str(exc)[:200]}). "
@@ -334,7 +333,7 @@ with gr.Blocks(theme=theme, css=CSS, title="paypilot", analytics_enabled=False) 
         .then(run_demo, inputs=[auto_box], outputs=OUTPUTS).then(unlock, outputs=LOCKED)
     run_files.click(lock, outputs=LOCKED).then(run_on_files, inputs=[hr_file, stmt_file, auto_box], outputs=OUTPUTS) \
         .then(unlock, outputs=LOCKED)
-    for chip, question in zip(chips, SUGGESTIONS):
+    for chip, question in zip(chips, SUGGESTIONS, strict=True):
         chip.click(ask(question), inputs=[state, auto_box], outputs=OUTPUTS)
     reset_btn.click(reset, outputs=OUTPUTS)
     approve_pay.click(approve("payment"), inputs=[state, auto_box], outputs=OUTPUTS)

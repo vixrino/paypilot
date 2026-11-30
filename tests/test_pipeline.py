@@ -3,10 +3,8 @@ from agent.state import PayrollSession
 
 
 def drain(gen):
-    out = None
-    for out in gen:
-        pass
-    return out
+    *_, last = gen
+    return last
 
 
 def test_scripted_stops_at_each_gate_then_completes(tmp_path):

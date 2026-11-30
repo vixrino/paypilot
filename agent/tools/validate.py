@@ -15,7 +15,7 @@ def previous_month_gross(session: PayrollSession) -> dict[str, float]:
     if hist is None or hist.empty:
         return {}
     last = hist[hist["mois"] == hist["mois"].max()]
-    return dict(zip(last["id"].astype(str), last["brut"].astype(float)))
+    return dict(zip(last["id"].astype(str), last["brut"].astype(float), strict=True))
 
 
 def estimate_gross(row: pd.Series, rates: dict) -> float:

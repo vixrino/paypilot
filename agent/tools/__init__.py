@@ -26,7 +26,6 @@ PIPELINE = [
     ("detect_anomalies", _detect), ("generate_payslips", _payslips), ("create_sepa_file", _sepa),
     ("post_journal_entries", _post), ("reconcile_bank", _reconcile), ("generate_report", _report),
 ]
-FUNCTIONS = dict(PIPELINE)
 
 
 def build_tools(session: PayrollSession, actor: str = "agent") -> list:

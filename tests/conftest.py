@@ -5,11 +5,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from agent.state import PayrollSession, load_rates  # noqa: E402
-from agent.tools.anomalies import detect_anomalies  # noqa: E402
-from agent.tools.ingest import load_hr_data  # noqa: E402
-from agent.tools.payroll import compute_payroll  # noqa: E402
-from agent.tools.validate import validate_inputs  # noqa: E402
+from agent.state import PayrollSession, load_rates
+from agent.tools.anomalies import detect_anomalies
+from agent.tools.ingest import load_hr_data
+from agent.tools.payroll import compute_payroll
+from agent.tools.validate import validate_inputs
 
 
 @pytest.fixture

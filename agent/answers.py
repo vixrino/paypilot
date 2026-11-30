@@ -5,10 +5,13 @@ from __future__ import annotations
 import re
 
 from agent.state import PayrollSession
+from agent.tools.anomalies import LABELS
 
 SUGGESTIONS = ["Why is E012 flagged?", "Who is on hold?", "What does November cost?", "What did the bank miss?"]
-RULE_NAMES = {"duplicate_employee": "duplicate record", "below_minimum_wage": "below minimum wage",
-              "suspicious_variation": "unusual change", "net_negative": "negative net pay"}
+
+
+def _rule(rule: str) -> str:
+    return LABELS.get(rule, rule).lower()
 
 
 def _eur(x: float) -> str:
@@ -39,7 +42,7 @@ def _employee(session: PayrollSession, row) -> str:
     flags = [a for a in session.anomalies if a["employee_id"] == eid]
     issues = [i for i in session.issues if i["employee_id"] == eid]
     for a in flags:
-        lines.append(f"- Flag, {RULE_NAMES.get(a['rule'], a['rule'])}: {a['detail']}. {a['explanation']}")
+        lines.append(f"- Flag, {_rule(a['rule'])}: {a['detail']}. {a['explanation']}")
     for i in issues:
         lines.append(f"- Input warning: {i['detail']}")
     if eid in session.on_hold:
@@ -67,7 +70,7 @@ def answer(session: PayrollSession, question: str) -> str | None:
     if any(w in q for w in ("flag", "anomal", "problem", "wrong")):
         if not session.anomalies:
             return "No flags this month."
-        return "\n".join(f"- **{a['employee_id']} · {a['name']}**: {RULE_NAMES.get(a['rule'], a['rule'])}, "
+        return "\n".join(f"- **{a['employee_id']} · {a['name']}**: {_rule(a['rule'])}, "
                          f"{a['detail']}" for a in session.anomalies)
     if any(w in q for w in ("cost", "total", "how much", "spend", "gross", "net")):
         return (f"{session.period}: gross payroll **{_eur(p['gross'].sum())}**, net paid "

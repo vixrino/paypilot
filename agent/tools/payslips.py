@@ -55,9 +55,10 @@ def build_payslip(path: Path, emp: dict, lines: list[dict], company: dict, perio
     pay.append(["GROSS PAY", "", "", eur(emp["gross"])])
 
     contrib = [["Contribution", "Base", "Employee rate", "Employee", "Employer rate", "Employer"]]
-    for l in lines:
-        contrib.append([l["label"], eur(l["base"]), _pct(l["employee_rate"]), eur(l["employee"]) if l["employee"] else "",
-                        _pct(l["employer_rate"]), eur(l["employer"]) if l["employer"] else ""])
+    for line in lines:
+        contrib.append([line["label"], eur(line["base"]),
+                        _pct(line["employee_rate"]), eur(line["employee"]) if line["employee"] else "",
+                        _pct(line["employer_rate"]), eur(line["employer"]) if line["employer"] else ""])
     contrib.append(["TOTAL CONTRIBUTIONS", "", "", eur(emp["employee_contrib"]), "", eur(emp["employer_contrib"])])
 
     totals = [
