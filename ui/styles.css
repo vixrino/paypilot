@@ -5,7 +5,7 @@ footer { display: none !important; }
 
 /* ---------- top nav ---------- */
 #pp-nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 8px; }
-#pp-nav .mark { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+#pp-nav .mark { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -.055em; }
 #pp-nav .mark svg { width: 26px; height: 26px; }
 #pp-nav .links { display: flex; gap: 26px; font-size: 14px; }
 #pp-nav .links a { color: var(--body-text-color-subdued); text-decoration: none; }
@@ -150,8 +150,6 @@ html { scroll-behavior: smooth; }
 #pp-window table { font-family: var(--font-sans) !important; font-size: 13px !important; font-variant-numeric: tabular-nums; }
 #pp-window table th { font-weight: 500 !important; color: var(--body-text-color-subdued) !important; font-size: 12px !important; }
 #pp-window .table-wrap, #pp-window .table-container { border-radius: 10px !important; }
-#pp-nav .mark svg rect { fill: var(--body-text-color); }
-#pp-nav .mark svg path { stroke: var(--body-background-fill); }
 
 /* ---------- polish: edges, chat, accordions, tables ---------- */
 .gradio-container .html-container.padding { padding: 0 !important; }

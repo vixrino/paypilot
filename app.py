@@ -86,7 +86,7 @@ flowchart LR
 - The SEPA file is a draft for review; nothing is ever sent to a bank.
 
 ### Team
-Built for the Hugging Face × Anthropic Agents Hackathon by **Team PayPilot**.
+Built for the Hugging Face × Anthropic Agents Hackathon by **Team paypilot**.
 """
 
 
@@ -226,7 +226,7 @@ def reset():
 
 
 # --------------------------------------------------------------------------- layout
-with gr.Blocks(theme=theme, css=CSS, title="PayPilot", analytics_enabled=False) as demo:
+with gr.Blocks(theme=theme, css=CSS, title="paypilot", analytics_enabled=False) as demo:
     state = gr.State(None)
     gr.HTML(components.nav(has_api_key()))
     gr.HTML(components.hero())
@@ -315,4 +315,5 @@ with gr.Blocks(theme=theme, css=CSS, title="PayPilot", analytics_enabled=False) 
 
 if __name__ == "__main__":
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
-    demo.queue(default_concurrency_limit=8).launch(allowed_paths=[str(OUTPUT_ROOT)])
+    demo.queue(default_concurrency_limit=8).launch(allowed_paths=[str(OUTPUT_ROOT)],
+                                                   favicon_path=str(ROOT / "assets" / "logo.svg"))
