@@ -1,0 +1,55 @@
+# PayPilot — simplified French payroll parameters.
+# SIMPLIFIED MODEL, NOT LEGAL ADVICE. Values are illustrative and editable.
+country: FR
+currency: EUR
+year: 2026
+
+# Legal minimum wage (SMIC) and working-time references
+smic_hourly: 11.88            # gross €/hour (illustrative)
+monthly_hours: 151.67         # 35h/week contract
+working_days_month: 21.67     # used to value absence days
+max_weekly_hours: 48          # legal maximum per week
+weeks_per_month: 4.33
+pmss: 3925.0                  # monthly social-security ceiling (plafond)
+
+# Overtime premiums
+overtime:
+  tier1_hours_month: 34.67    # ~8h/week paid at +25%
+  tier1_rate: 0.25
+  tier2_rate: 0.50            # beyond tier 1
+
+# Employee (salariales) contributions: rate applied to base
+# base: gross | capped (min(gross, pmss)) | csg (98.25% of gross)
+employee_contributions:
+  - {code: VIEIL_PLAF,   label: "Old-age insurance (capped)",      rate: 0.0690, base: capped}
+  - {code: VIEIL_DEPLAF, label: "Old-age insurance (uncapped)",    rate: 0.0040, base: gross}
+  - {code: RETR_COMP,    label: "Supplementary pension (AGIRC-ARRCO T1)", rate: 0.0401, base: capped}
+  - {code: CSG_DED,      label: "CSG deductible",                  rate: 0.0680, base: csg}
+  - {code: CSG_CRDS_ND,  label: "CSG/CRDS non-deductible",         rate: 0.0290, base: csg, taxable: true}
+
+# Employer (patronales) contributions
+employer_contributions:
+  - {code: MALADIE,      label: "Health insurance",                rate: 0.1300, base: gross}
+  - {code: VIEIL_PLAF,   label: "Old-age insurance (capped)",      rate: 0.0855, base: capped}
+  - {code: VIEIL_DEPLAF, label: "Old-age insurance (uncapped)",    rate: 0.0202, base: gross}
+  - {code: ALLOC_FAM,    label: "Family allowances",               rate: 0.0525, base: gross}
+  - {code: CHOMAGE,      label: "Unemployment insurance",          rate: 0.0405, base: gross}
+  - {code: RETR_COMP,    label: "Supplementary pension (AGIRC-ARRCO T1)", rate: 0.0601, base: capped}
+  - {code: AT_MP,        label: "Work accidents",                  rate: 0.0100, base: gross}
+  - {code: AUTRES,       label: "Other (training, housing, etc.)", rate: 0.0150, base: gross}
+
+csg_base_ratio: 0.9825
+
+# Income tax withheld at source (prélèvement à la source)
+default_pas_rate: 0.05        # used when the employee has no personalised rate
+
+# Anomaly / validation thresholds
+thresholds:
+  variation_pct: 0.20         # flag >20% change vs previous month
+
+# Company (synthetic)
+company:
+  name: "Atelier Nova SAS"
+  siret: "000 000 000 00000"
+  iban: "FR7630006000011234567890189"
+  bic: "AGRIFRPPXXX"
