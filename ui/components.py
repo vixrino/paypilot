@@ -8,7 +8,7 @@ from pathlib import Path
 from agent.state import STAGES, PayrollSession
 
 LOGO = (Path(__file__).resolve().parent.parent / "assets" / "logo.svg").read_text(encoding="utf-8")
-STATUS_TEXT = {"pending": "—", "running": "running", "done": "done", "blocked": "sign-off", "error": "failed"}
+STATUS_TEXT = {"pending": "queued", "running": "running", "done": "done", "blocked": "sign-off", "error": "failed"}
 
 
 def nav(live: bool) -> str:
@@ -26,7 +26,7 @@ def hero() -> str:
     return """
 <section id="pp-hero">
   <div class="eyebrow pp-rise" style="animation-delay:.05s">Payroll · Payments · Accounting</div>
-  <h1 class="pp-rise" style="animation-delay:.12s">Catches payroll mistakes<br>before the money goes out.</h1>
+  <h1 class="pp-rise" style="animation-delay:.12s">Catches payroll mistakes <br>before the money goes out.</h1>
   <p class="pp-rise" style="animation-delay:.2s">PayPilot reads your HR export, computes pay in plain Python and flags what looks wrong:
   a duplicate employee, pay under minimum wage, a 46% jump. Then it waits for you twice, before the bank
   transfer file and before the journal entries.</p>
@@ -57,7 +57,7 @@ def timeline(session: PayrollSession) -> str:
 
 
 def _eur(x: float) -> str:
-    return f"€{x:,.0f}".replace(",", " ")
+    return f"€{x:,.0f}"
 
 
 def kpis(session: PayrollSession) -> str:
