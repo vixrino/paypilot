@@ -7,8 +7,6 @@ enforces human approval gates.
 
 from __future__ import annotations
 
-from smolagents import tool
-
 from agent.state import PayrollSession
 from agent.tools.accounting import post_journal_entries as _post
 from agent.tools.anomalies import detect_anomalies as _detect
@@ -30,6 +28,8 @@ PIPELINE = [
 
 def build_tools(session: PayrollSession, actor: str = "agent") -> list:
     """Return the 9 smolagents tools bound to `session`."""
+    from smolagents import tool  # imported here so the offline app runs without smolagents installed
+
     sources = {"file": "", "statement": ""}
 
     @tool
