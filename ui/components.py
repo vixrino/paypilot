@@ -83,14 +83,22 @@ def gate_status(session: PayrollSession) -> str:
     for gate, stage, what in (("payment", "Payment", "SEPA transfer file"),
                               ("accounting", "Accounting", "Journal entries")):
         if session.approvals[gate]:
-            state, cls = "signed off", "ok"
+            when = next((e.timestamp[11:16] for e in reversed(session.audit.entries)
+                         if e.action == f"approve_{gate}"), "")
+            state, cls = f"signed off {when} UTC".replace("  ", " "), "ok"
         elif session.stages[stage] == "blocked":
             state, cls = "waiting for you", "waiting"
         else:
             state, cls = "not reached", ""
         rows.append(f'<div class="pp-gate"><div><div>{gate.title()}</div><div class="what">{what}</div></div>'
                     f'<div class="state {cls}">{state}</div></div>')
-    return '<div class="pp-label">Sign-off</div>' + "".join(rows)
+    catch = ""
+    if session.anomalies and not session.approvals["payment"]:
+        held = ", ".join(sorted(session.on_hold))
+        catch = (f'<div class="pp-catch"><b>{len(session.anomalies)} problem{"s" if len(session.anomalies) > 1 else ""} '
+                 'caught before paying.</b> '
+                 + (f"{held} is on hold. " if held else "") + "Details in Dashboard → Flags.</div>")
+    return '<div class="pp-label">Sign-off</div>' + catch + "".join(rows)
 
 
 def heading(n: str, text: str) -> str:
