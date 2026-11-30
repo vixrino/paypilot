@@ -41,7 +41,8 @@ def _done(session: PayrollSession, name: str) -> bool:
 def _explain_anomalies(session: PayrollSession) -> str:
     if not session.anomalies:
         return "No anomaly found: the payroll looks consistent with last month."
-    lines = ["A few things need a human look:"]
+    n = len(session.anomalies)
+    lines = [f"{_plural(n, 'rule')} fired. These come from code, not from the model. Check them before paying:"]
     for a in session.anomalies:
         hold = " I put this payment **on hold**." if a["payment_hold"] else ""
         lines.append(f"- **{a['employee_id']} · {a['name']}** — {a['detail']}. {a['explanation']}{hold}")
@@ -62,9 +63,20 @@ def _final_summary(session: PayrollSession) -> str:
         f"employer cost **€{p['employer_cost'].sum():,.2f}**\n"
         f"- {_plural(len(session.anomalies), 'flag')}{held}\n"
         f"- SEPA draft with {_plural(len(session.sepa['payments']), 'transfer')}, journal balanced\n"
-        f"- Bank: {len(rec.get('matched', []))} matched, {_plural(gaps, 'gap')} to look at\n\n"
-        "Files are in the **Outputs** tab."
+        f"- Bank: {len(rec.get('matched', []))} matched, {_plural(gaps, 'gap')} to look at\n"
+        + "".join(f"  - {m['name']}: sent €{m['expected']:,.2f}, the bank shows €{m['bank']:,.2f} "
+                  f"({m['difference']:+,.2f})\n" for m in rec.get("mismatched", []))
+        + "".join(f"  - {m['name']}: €{m['expected']:,.2f} not on the statement\n" for m in rec.get("missing", []))
+        + "\nFiles are in the **Outputs** tab."
     )
+
+
+def _explain_issues(session: PayrollSession) -> str | None:
+    if not session.issues:
+        return None
+    lines = ["Before computing anything, a few input warnings:"]
+    lines += [f"- **{i['employee_id']} · {i['name']}**: {i['detail']}" for i in session.issues]
+    return "\n".join(lines)
 
 
 def run_scripted(session: PayrollSession, history: list[Message], files: dict[str, str] | None = None
@@ -73,9 +85,8 @@ def run_scripted(session: PayrollSession, history: list[Message], files: dict[st
     for name, fn in PIPELINE:
         if _done(session, name):
             continue
-        history.append({"role": "assistant", "content": NARRATION[name],
-                        "metadata": {"title": "Thinking", "status": "done"}})
-        msg = {"role": "assistant", "content": "_running…_", "metadata": {"title": f"Tool · {name}", "status": "pending"}}
+        msg = {"role": "assistant", "content": f"_{NARRATION[name]}_",
+               "metadata": {"title": f"Tool · {name}", "status": "pending"}}
         history.append(msg)
         yield history
         kwargs = {}
@@ -85,21 +96,24 @@ def run_scripted(session: PayrollSession, history: list[Message], files: dict[st
             kwargs["statement_csv"] = files.get("statement", "")
         start = time.perf_counter()
         result = session.invoke(name, fn, actor="scripted", **kwargs)
-        msg["content"] = result if name != "generate_report" else "Report written (see Outputs tab)."
+        msg["content"] = f"_{NARRATION[name]}_\n\n" + (result if name != "generate_report"
+                                                         else "Report written (see Outputs tab).")
         msg["metadata"].update(status="done", duration=round(time.perf_counter() - start, 2))
         time.sleep(0.15)  # let the timeline animate in the UI
         if result.startswith(APPROVAL_REQUIRED):
             gate = GATED_TOOLS[name]
             msg["metadata"]["title"] = f"Tool · {name} · waiting for sign-off"
             history.append({"role": "assistant", "content": (
-                f"Everything up to this point is ready. The next step is the **{gate}** one, so I'll wait for you. "
-                f"Have a look at the Dashboard and Outputs, then click **Approve {gate}**.")})
+                f"Everything before the **{gate}** step is done. Every amount was computed by code; I only ran "
+                f"the steps and reported what the rules caught. Check the Dashboard, then press **Approve {gate}**.")})
             yield history
             return
         if result.startswith("ERROR"):
             history.append({"role": "assistant", "content": f"I stopped here. {result}"})
             yield history
             return
+        if name == "validate_inputs" and (note := _explain_issues(session)):
+            history.append({"role": "assistant", "content": note})
         if name == "detect_anomalies":
             history.append({"role": "assistant", "content": _explain_anomalies(session)})
         yield history
