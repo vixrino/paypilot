@@ -272,10 +272,10 @@ with gr.Blocks(theme=theme, css=CSS, title="paypilot", analytics_enabled=False) 
                 with gr.Row():
                     with gr.Column():
                         gr.HTML(components.heading("01", "Where the money goes"))
-                        chart_split = gr.Plot(show_label=False, container=False)
+                        chart_split = gr.Plot(show_label=False, container=False, elem_id="pp-split")
                     with gr.Column():
                         gr.HTML(components.heading("02", "Last six months"))
-                        chart_trend = gr.Plot(show_label=False, container=False)
+                        chart_trend = gr.Plot(show_label=False, container=False, elem_id="pp-trend")
                 gr.HTML(components.heading("03", "Flags"))
                 anomalies_df = gr.Dataframe(interactive=False, wrap=True, show_label=False)
                 gr.HTML(components.heading("04", "Everyone this month"))
