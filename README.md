@@ -20,6 +20,11 @@ wrong and stops before anything touches money or the books.
 
 Built with smolagents and Claude for the Hugging Face x Anthropic Agents Hackathon.
 
+**Try it: https://vixrino.github.io/paypilot/**
+
+That version runs entirely in your browser (Python on WebAssembly, hosted on GitHub Pages), so the
+first load takes about a minute. It has no API key, so it runs the offline mode described below.
+
 ![The demo month, from the first tool call to the dashboard](docs/media/demo.gif)
 
 ## What it does
@@ -72,7 +77,8 @@ pytest
 ```
 
 `python scripts/generate_data.py` rebuilds the demo data. `PAYPILOT_MODEL` picks another Claude
-model (default `anthropic/claude-sonnet-5-5`). Deploying to a Space is in [docs/DEPLOY.md](docs/DEPLOY.md).
+model (default `anthropic/claude-sonnet-5-5`). `python scripts/build_site.py` builds the in-browser version
+into `site/`. Deploying, to GitHub Pages or a Hugging Face Space, is in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Layout
 
