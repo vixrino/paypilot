@@ -88,6 +88,7 @@ def gate_status(session: PayrollSession) -> str:
             state, cls = f"signed off {when} UTC".replace("  ", " "), "ok"
         elif session.stages[stage] == "blocked":
             state, cls = "waiting for you", "waiting"
+            what = f"{what}<div class=\"pp-ask\">{_approving(session, gate)}</div>"
         else:
             state, cls = "not reached", ""
         rows.append(f'<div class="pp-gate"><div><div>{gate.title()}</div><div class="what">{what}</div></div>'
@@ -99,6 +100,19 @@ def gate_status(session: PayrollSession) -> str:
                  'caught before paying.</b> '
                  + (f"{held} is on hold. " if held else "") + "Details in Dashboard → Flags.</div>")
     return '<div class="pp-label">Sign-off</div>' + catch + "".join(rows)
+
+
+def _approving(session: PayrollSession, gate: str) -> str:
+    """One line saying exactly what the approve button will release."""
+    pay = session.payable
+    held = len(session.on_hold)
+    if gate == "payment":
+        return (f"{len(pay)} transfers · <b>€{pay['net_pay'].sum():,.2f}</b> · "
+                f"<span class=\"nw\">paid {session.period}-28</span>"
+                + (f" · {held} held back" if held else ""))
+    from agent.tools.accounting import build_entries
+    df = build_entries(pay, session.period, (session.sepa or {}).get("total"))
+    return f"{len(df)} journal lines · <b>€{df['debit'].sum():,.2f}</b> debit = credit"
 
 
 def heading(n: str, text: str) -> str:
