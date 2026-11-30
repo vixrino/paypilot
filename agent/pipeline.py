@@ -20,15 +20,15 @@ from agent.tools import PIPELINE
 Message = dict[str, Any]
 
 NARRATION = {
-    "load_hr_data": "Loading the HR and time-tracking file for the period.",
-    "validate_inputs": "Checking IBANs, working hours, missing fields and month-over-month changes.",
-    "compute_payroll": "Computing gross → net with the configured rates (deterministic code, no LLM maths).",
-    "detect_anomalies": "Running anomaly rules on the computed payroll.",
-    "generate_payslips": "Generating one PDF payslip per employee.",
-    "create_sepa_file": "Preparing the SEPA salary transfer file — this needs your approval.",
-    "post_journal_entries": "Posting the payroll journal entries — this needs your approval.",
-    "reconcile_bank": "Matching transfers against the bank statement.",
-    "generate_report": "Writing the monthly summary report.",
+    "load_hr_data": "Reading the HR export for the month.",
+    "validate_inputs": "Checking bank details, hours and anything that moved since last month.",
+    "compute_payroll": "Running gross to net with the rate file.",
+    "detect_anomalies": "Looking for duplicates, minimum-wage issues and odd jumps.",
+    "generate_payslips": "Writing the payslips.",
+    "create_sepa_file": "Next is the transfer file. That one needs your sign-off.",
+    "post_journal_entries": "Next are the journal entries. Those need your sign-off too.",
+    "reconcile_bank": "Matching the transfers against the bank statement.",
+    "generate_report": "Writing up the month.",
 }
 
 
@@ -41,24 +41,29 @@ def _done(session: PayrollSession, name: str) -> bool:
 def _explain_anomalies(session: PayrollSession) -> str:
     if not session.anomalies:
         return "No anomaly found: the payroll looks consistent with last month."
-    lines = ["Here is what I found and why it matters:"]
+    lines = ["A few things need a human look:"]
     for a in session.anomalies:
         hold = " I put this payment **on hold**." if a["payment_hold"] else ""
         lines.append(f"- **{a['employee_id']} · {a['name']}** — {a['detail']}. {a['explanation']}{hold}")
     return "\n".join(lines)
 
 
+def _plural(n: int, word: str, plural: str | None = None) -> str:
+    return f"{n} {word if n == 1 else (plural or word + 's')}"
+
+
 def _final_summary(session: PayrollSession) -> str:
     p, rec = session.payroll, session.reconciliation or {}
     gaps = len(rec.get("mismatched", [])) + len(rec.get("missing", [])) + len(rec.get("unexpected", []))
+    held = f", {_plural(len(session.on_hold), 'payment')} held" if session.on_hold else ""
     return (
-        f"✅ **Payroll cycle {session.period} complete.**\n\n"
-        f"- Gross payroll **{p['gross'].sum():,.2f} €**, net pay **{p['net_pay'].sum():,.2f} €**, "
-        f"employer cost **{p['employer_cost'].sum():,.2f} €**\n"
-        f"- {len(session.anomalies)} anomalies, {len(session.on_hold)} payment(s) on hold\n"
-        f"- SEPA draft: {len(session.sepa['payments'])} transfers · journal balanced\n"
-        f"- Bank reconciliation: {len(rec.get('matched', []))} matched, {gaps} discrepancy(ies)\n\n"
-        "Download everything from the **Outputs** tab. _Simplified model with synthetic data — not legal advice._"
+        f"**{session.period} is closed.**\n\n"
+        f"- Gross payroll **€{p['gross'].sum():,.2f}**, net pay **€{p['net_pay'].sum():,.2f}**, "
+        f"employer cost **€{p['employer_cost'].sum():,.2f}**\n"
+        f"- {_plural(len(session.anomalies), 'flag')}{held}\n"
+        f"- SEPA draft with {_plural(len(session.sepa['payments']), 'transfer')}, journal balanced\n"
+        f"- Bank: {len(rec.get('matched', []))} matched, {_plural(gaps, 'gap')} to look at\n\n"
+        "Files are in the **Outputs** tab."
     )
 
 
@@ -69,8 +74,8 @@ def run_scripted(session: PayrollSession, history: list[Message], files: dict[st
         if _done(session, name):
             continue
         history.append({"role": "assistant", "content": NARRATION[name],
-                        "metadata": {"title": "🧠 Reasoning", "status": "done"}})
-        msg = {"role": "assistant", "content": "_running…_", "metadata": {"title": f"🛠️ {name}", "status": "pending"}}
+                        "metadata": {"title": "Thinking", "status": "done"}})
+        msg = {"role": "assistant", "content": "_running…_", "metadata": {"title": f"Tool · {name}", "status": "pending"}}
         history.append(msg)
         yield history
         kwargs = {}
@@ -85,14 +90,14 @@ def run_scripted(session: PayrollSession, history: list[Message], files: dict[st
         time.sleep(0.15)  # let the timeline animate in the UI
         if result.startswith(APPROVAL_REQUIRED):
             gate = GATED_TOOLS[name]
-            msg["metadata"]["title"] = f"⏸️ {name} — approval required"
+            msg["metadata"]["title"] = f"Tool · {name} · waiting for sign-off"
             history.append({"role": "assistant", "content": (
-                f"⏸️ **Human approval needed ({gate}).** Everything before this step is ready. "
-                f"Review the Dashboard and Outputs, then click **Approve {gate}** to continue.")})
+                f"Everything up to this point is ready. The next step is the **{gate}** one, so I'll wait for you. "
+                f"Have a look at the Dashboard and Outputs, then click **Approve {gate}**.")})
             yield history
             return
         if result.startswith("ERROR"):
-            history.append({"role": "assistant", "content": f"❌ Stopped: {result}"})
+            history.append({"role": "assistant", "content": f"I stopped here. {result}"})
             yield history
             return
         if name == "detect_anomalies":

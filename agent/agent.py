@@ -79,7 +79,7 @@ def stream_agent(agent: ToolCallingAgent, task: str, history: list[Message], res
             if step_start is None:
                 step_start = len(history)
             msg = {"role": "assistant", "content": _fmt_args(event.arguments) + "_running…_",
-                   "metadata": {"title": f"🛠️ {event.name}", "status": "pending"}}
+                   "metadata": {"title": f"Tool · {event.name}", "status": "pending"}}
             pending[event.id] = msg
             history.append(msg)
             yield history
@@ -91,16 +91,16 @@ def stream_agent(agent: ToolCallingAgent, task: str, history: list[Message], res
             msg["content"] = _fmt_args(event.tool_call.arguments) + observation
             msg["metadata"]["status"] = "done"
             if "APPROVAL_REQUIRED" in observation:
-                msg["metadata"]["title"] = f"⏸️ {event.tool_call.name} — approval required"
+                msg["metadata"]["title"] = f"Tool · {event.tool_call.name} · waiting for sign-off"
             yield history
         elif isinstance(event, ActionStep):
             thought = _text(event.model_output)
             if thought and not event.is_final_answer:
-                msg = {"role": "assistant", "content": thought, "metadata": {"title": "🧠 Reasoning", "status": "done"}}
+                msg = {"role": "assistant", "content": thought, "metadata": {"title": "Thinking", "status": "done"}}
                 history.insert(step_start if step_start is not None else len(history), msg)
             if event.error:
                 history.append({"role": "assistant", "content": str(event.error),
-                                "metadata": {"title": "⚠️ Step error", "status": "done"}})
+                                "metadata": {"title": "Step failed", "status": "done"}})
             step_start = None
             yield history
         elif isinstance(event, FinalAnswerStep):

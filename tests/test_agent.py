@@ -42,9 +42,9 @@ def test_agent_pauses_at_gate_and_resumes(tmp_path):
     drain(run_agent(s, history, model=model))
     assert s.pending_gate() == "payment"
     assert history[-1]["content"] == "Please approve payment."
-    tools = [m for m in history if m.get("metadata", {}).get("title", "").startswith(("🛠️", "⏸️"))]
+    tools = [m for m in history if m.get("metadata", {}).get("title", "").startswith("Tool · ")]
     assert all(m["metadata"]["status"] == "done" for m in tools)
-    assert any("approval required" in m["metadata"]["title"] for m in tools)
+    assert any("waiting for sign-off" in m["metadata"]["title"] for m in tools)
 
     s.approve("payment")
     drain(run_agent(s, history))
