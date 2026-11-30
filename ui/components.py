@@ -1,4 +1,4 @@
-"""HTML fragments: hero, live pipeline timeline, KPI cards, approval status."""
+"""HTML fragments: nav, hero, app window title bar, pipeline steps, KPIs, approvals, page sections."""
 
 from __future__ import annotations
 
@@ -8,72 +8,132 @@ from pathlib import Path
 from agent.state import STAGES, PayrollSession
 
 LOGO = (Path(__file__).resolve().parent.parent / "assets" / "logo.svg").read_text(encoding="utf-8")
-ICONS = {"pending": "", "running": "…", "done": "✓", "blocked": "⏸", "error": "!"}
-SUBTITLES = {"pending": "waiting", "running": "running", "done": "done", "blocked": "needs approval", "error": "error"}
+STATUS_TEXT = {"pending": "—", "running": "running", "done": "done", "blocked": "sign-off", "error": "failed"}
 
 
-def hero(live: bool) -> str:
-    mode = ('<span class="chip live">● Claude agent live</span>' if live else
-            '<span class="chip offline">● Offline demo mode (no API key): deterministic narration</span>')
+def nav(live: bool) -> str:
+    status = ('<span class="status live"><i></i>Claude connected</span>' if live else
+              '<span class="status"><i></i>Offline mode · no API key</span>')
     return f"""
-<div id="hero">
-  <div class="brand">{LOGO}<h1>PayPilot</h1></div>
-  <p class="pitch">An autonomous AI agent that streamlines and automates payroll and end-to-end financial workflows.</p>
-  <div class="chips">
-    <span class="chip">HR data → payslips → SEPA → accounting → bank reconciliation</span>
-    <span class="chip">Human approval on every sensitive step</span>
-    <span class="chip">smolagents × Claude</span>{mode}
-  </div>
-</div>"""
+<nav id="pp-nav">
+  <div class="mark">{LOGO}<span>PayPilot</span></div>
+  <div class="links"><a href="#pp-window">Product</a><a href="#how">How it works</a><a href="#guardrails">Guardrails</a></div>
+  {status}
+</nav>"""
+
+
+def hero() -> str:
+    return """
+<section id="pp-hero">
+  <div class="eyebrow pp-rise" style="animation-delay:.05s">Payroll · Payments · Accounting</div>
+  <h1 class="pp-rise" style="animation-delay:.12s">Payroll that runs itself.<br>You just sign off.</h1>
+  <p class="pp-rise" style="animation-delay:.2s">PayPilot takes your HR file and runs the whole month: pay, payslips,
+  bank transfers, journal entries and reconciliation. It stops before anything touches money or the books.</p>
+</section>"""
+
+
+def meta() -> str:
+    return ('<div id="pp-meta">Demo company: Atelier Nova SAS · 25 employees · November 2026 · '
+            'synthetic data</div>')
+
+
+def titlebar(session: PayrollSession | None = None) -> str:
+    period = session.period if session else "2026-11"
+    return (
+        '<div class="pp-titlebar"><span class="dot" style="background:#ff5f57"></span>'
+        '<span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>'
+        f'<div class="title">PayPilot — Atelier Nova SAS — {period}</div></div>'
+    )
 
 
 def timeline(session: PayrollSession) -> str:
     items = []
     for n, (stage, _tool) in enumerate(STAGES, start=1):
         status = session.stages[stage]
-        icon = ICONS[status] or str(n)
-        items.append(f'<div class="stage {status}"><div class="dot">{icon}</div>'
-                     f'<div class="label">{stage}</div><div class="sub">{SUBTITLES[status]}</div></div>')
-    return f'<div class="timeline" role="list" aria-label="Payroll pipeline">{"".join(items)}</div>'
+        items.append(f'<div class="step {status}"><div class="n">{n:02d}</div><div class="name">{stage}</div>'
+                     f'<div class="st">{STATUS_TEXT[status]}</div><div class="bar"></div></div>')
+    return f'<div class="pp-steps" role="list" aria-label="Payroll pipeline">{"".join(items)}</div>'
 
 
 def _eur(x: float) -> str:
-    return f"{x:,.0f} €".replace(",", " ")
+    return f"€{x:,.0f}".replace(",", " ")
 
 
 def kpis(session: PayrollSession) -> str:
     p = session.payroll
     if p is None:
-        cards = [("Gross payroll", "—", "run the pipeline"), ("Employer cost", "—", ""), ("Employees", "—", ""),
-                 ("Anomalies", "—", "")]
-        alert = False
+        cards = [("Gross payroll", "—", "Run the demo to fill this in"), ("Employer cost", "—", ""),
+                 ("Employees", "—", ""), ("Flags", "—", "")]
     else:
-        n_anom = len(session.anomalies)
         cards = [
-            ("Gross payroll", _eur(p["gross"].sum()), f"net pay {_eur(p['net_pay'].sum())}"),
+            ("Gross payroll", _eur(p["gross"].sum()), f"{_eur(p['net_pay'].sum())} net to employees"),
             ("Employer cost", _eur(p["employer_cost"].sum()),
-             f"+{p['employer_contrib'].sum() / p['gross'].sum():.0%} on top of gross"),
-            ("Employees", str(len(p)), f"{len(session.on_hold)} payment(s) on hold"),
-            ("Anomalies", str(n_anom), f"{len(session.issues)} validation warning(s)"),
+             f"{p['employer_contrib'].sum() / p['gross'].sum():.0%} on top of gross"),
+            ("Employees", str(len(p)), f"{len(session.on_hold)} payment held"),
+            ("Flags", str(len(session.anomalies)), f"{len(session.issues)} input warnings"),
         ]
-        alert = n_anom > 0
-    out = []
-    for i, (label, value, sub) in enumerate(cards):
-        cls = "kpi alert" if alert and i == 3 else "kpi"
-        out.append(f'<div class="{cls}"><div class="k-label">{label}</div><div class="k-value">{value}</div>'
-                   f'<div class="k-sub">{html.escape(sub)}</div></div>')
-    return f'<div class="kpis">{"".join(out)}</div>'
+    out = [f'<div class="pp-kpi"><div class="pp-label">{label}</div><div class="v">{value}</div>'
+           f'<div class="s">{html.escape(sub)}</div></div>' for label, value, sub in cards]
+    return f'<div class="pp-kpis">{"".join(out)}</div>'
 
 
 def gate_status(session: PayrollSession) -> str:
     rows = []
-    for gate, stage, what in (("payment", "Payment", "SEPA salary transfer file"),
-                              ("accounting", "Accounting", "payroll journal entries")):
+    for gate, stage, what in (("payment", "Payment", "SEPA transfer file"),
+                              ("accounting", "Accounting", "Journal entries")):
         if session.approvals[gate]:
-            state = "✅ approved"
+            state, cls = "signed off", "ok"
         elif session.stages[stage] == "blocked":
-            state = "⏸️ **waiting for your approval**"
+            state, cls = "waiting for you", "waiting"
         else:
-            state = "🔒 locked until reached"
-        rows.append(f"- **{gate.title()}** ({what}): {state}")
-    return "#### Human approvals\n" + "\n".join(rows)
+            state, cls = "not reached", ""
+        rows.append(f'<div class="pp-gate"><div><div>{gate.title()}</div><div class="what">{what}</div></div>'
+                    f'<div class="state {cls}">{state}</div></div>')
+    return '<div class="pp-label">Sign-off</div>' + "".join(rows)
+
+
+def heading(n: str, text: str) -> str:
+    return f'<div class="pp-h"><span class="pp-mono">{n}</span>{text}</div>'
+
+
+STEPS = [
+    ("Reads your HR export", "CSV or Excel straight from your HR tool. Salaries, hours, overtime, bonuses, "
+                             "absences and bank details."),
+    ("Checks it before paying anyone", "Bad IBANs, people over 48 hours a week, missing fields, and anyone whose "
+                                       "pay moved more than 20% since last month."),
+    ("Does the maths in code", "Gross to net, overtime at +25% and +50%, contributions and tax at source, all from an "
+                               "editable rate file. The model never does arithmetic."),
+    ("Prepares the money and the books", "Payslips as PDFs, a SEPA transfer file and journal entries that must "
+                                         "balance before they are written."),
+    ("Closes the loop with the bank", "Matches every transfer against the bank statement and tells you what "
+                                      "didn't land."),
+]
+
+GUARDRAILS = [
+    ("You approve payments", "No transfer file is created until someone clicks approve. Same for the accounting "
+                             "entries."),
+    ("Every step is logged", "Each tool call and each approval is timestamped and exportable as JSON."),
+    ("Nothing leaves the building", "The only outside call is to the Claude API. The SEPA file is a draft and is "
+                                    "never sent to a bank."),
+]
+
+
+def _rows(items: list[tuple[str, str]]) -> str:
+    return "".join(f'<div class="pp-row"><div class="n">{i:02d}</div><h3>{t}</h3><p>{d}</p></div>'
+                   for i, (t, d) in enumerate(items, start=1))
+
+
+def sections() -> str:
+    return f"""
+<section class="pp-section" id="how">
+  <h2>One file in. A closed month out.</h2>
+  <p>The agent works through the same steps your finance team does, in the same order, and shows its work as it goes.</p>
+  <div class="pp-list">{_rows(STEPS)}</div>
+</section>
+<section class="pp-section" id="guardrails">
+  <h2>It asks before it acts.</h2>
+  <p>Payroll is the one place where a confident mistake is expensive. So the parts that move money stay with you.</p>
+  <div class="pp-list">{_rows(GUARDRAILS)}</div>
+</section>
+<div class="pp-foot"><span>PayPilot · Hugging Face × Anthropic Agents Hackathon</span>
+<span>Simplified French payroll model. Not legal advice. Synthetic data only.</span></div>"""
