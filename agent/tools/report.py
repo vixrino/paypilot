@@ -35,10 +35,10 @@ def build_report(session: PayrollSession) -> str:
     if not session.issues and not session.anomalies:
         out.append("No issue detected.")
     for i in session.issues:
-        out.append(f"- ⚠️ **{i['employee_id']} {i['name']}** — {i['check']}: {i['detail']}")
+        out.append(f"- Warning · **{i['employee_id']} {i['name']}** — {i['check']}: {i['detail']}")
     for a in session.anomalies:
         hold = " · **payment on hold**" if a["payment_hold"] else ""
-        out.append(f"- 🚩 **{a['employee_id']} {a['name']}** — {a['rule']} ({a['severity']}): {a['detail']}{hold}")
+        out.append(f"- Flag · **{a['employee_id']} {a['name']}** — {a['rule']} ({a['severity']}): {a['detail']}{hold}")
     out.append("")
 
     out += ["## Accounting", ""]
@@ -51,11 +51,11 @@ def build_report(session: PayrollSession) -> str:
     if rec:
         out.append(f"{len(rec['matched'])} transfers matched.")
         for m in rec["mismatched"]:
-            out.append(f"- ❌ {m['reference']} ({m['name']}): expected {eur(m['expected'])}, bank {eur(m['bank'])}")
+            out.append(f"- Mismatch · {m['reference']} ({m['name']}): expected {eur(m['expected'])}, bank {eur(m['bank'])}")
         for m in rec["missing"]:
-            out.append(f"- ❌ {m['reference']} ({m['name']}) missing from statement")
+            out.append(f"- Missing · {m['reference']} ({m['name']}) missing from statement")
         for u in rec["unexpected"]:
-            out.append(f"- ❓ unexpected bank line {u['reference']} {eur(u['bank'])}")
+            out.append(f"- Unexpected · bank line {u['reference']} {eur(u['bank'])}")
     else:
         out.append("Not reconciled yet.")
 
