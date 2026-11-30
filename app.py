@@ -89,13 +89,14 @@ def render(session: PayrollSession) -> tuple:
     audit_path.write_text(session.audit.to_json(), encoding="utf-8")
     if session.payroll is not None:
         payroll_df = session.payroll[list(PAYROLL_COLUMNS)].rename(columns=PAYROLL_COLUMNS)
-        payroll_df.insert(3, "Status", ["Held" if i in session.on_hold else "" for i in session.payroll["id"]])
+        payroll_df["Employee"] = [f"{n} · held" if i in session.on_hold else n
+                                  for i, n in zip(session.payroll["id"], payroll_df["Employee"])]
         for col in list(PAYROLL_COLUMNS.values())[3:]:
             payroll_df[col] = payroll_df[col].map(lambda v: f"{v:,.2f}")
     else:
         payroll_df = pd.DataFrame(columns=list(PAYROLL_COLUMNS.values()))
     anomalies_df = pd.DataFrame(session.anomalies or [], columns=ANOMALY_COLUMNS).rename(columns=ANOMALY_HEADERS)
-    anomalies_df["Held"] = anomalies_df["Held"].map({True: "Yes", False: ""})
+    anomalies_df["Held"] = anomalies_df["Held"].map({True: "Yes", False: "—"})
     anomalies_df["Rule"] = anomalies_df["Rule"].map(lambda r: RULE_NAMES.get(r, r))
     anomalies_df["Severity"] = anomalies_df["Severity"].str.capitalize()
     gate = session.pending_gate()
@@ -238,7 +239,7 @@ with gr.Blocks(theme=theme, css=CSS, title="PayPilot", analytics_enabled=False) 
                         with gr.Row():
                             msg = gr.Textbox(placeholder="Ask something, e.g. why is E012 flagged?",
                                              show_label=False, scale=5, container=False)
-                            send = gr.Button("Send", variant="secondary", scale=1, min_width=80)
+                            send = gr.Button("Send", variant="secondary", scale=1, min_width=80, elem_id="pp-send")
                     with gr.Column(scale=2, elem_id="pp-side"):
                         with gr.Group(elem_id="pp-approvals"):
                             gate_md = gr.HTML()
@@ -266,7 +267,7 @@ with gr.Blocks(theme=theme, css=CSS, title="PayPilot", analytics_enabled=False) 
                 gr.HTML(components.heading("03", "Flags"))
                 anomalies_df = gr.Dataframe(interactive=False, wrap=True, show_label=False)
                 gr.HTML(components.heading("04", "Everyone this month"))
-                payroll_df = gr.Dataframe(interactive=False, show_label=False)
+                payroll_df = gr.Dataframe(interactive=False, show_label=False, elem_id="pp-payroll")
 
             with gr.Tab("Outputs", id="outputs"):
                 with gr.Row():
