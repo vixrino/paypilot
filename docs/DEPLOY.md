@@ -1,37 +1,33 @@
-# Deploying PayPilot to a Hugging Face Space
+# Deploying to a Hugging Face Space
 
 ## 1. Create the Space
 
 ```bash
 pip install -U huggingface_hub
-hf auth login                       # paste a token with "write" scope
+hf auth login          # a token with write access
 hf repo create PayPilot --repo-type space --space_sdk gradio
 ```
 
-(Or on the website: **New Space** → name `PayPilot` → SDK **Gradio** → hardware **CPU basic**.)
+## 2. Add the key
 
-## 2. Add the secret
+In the Space, open Settings, then Variables and secrets, and add a secret named `ANTHROPIC_API_KEY`.
+`PAYPILOT_MODEL` is optional (default `anthropic/claude-sonnet-5-5`). Without the key the Space
+still works, in offline mode.
 
-Space → **Settings** → **Variables and secrets** → **New secret**:
-
-| Name | Value |
-|---|---|
-| `ANTHROPIC_API_KEY` | your Anthropic API key |
-
-Optional variable: `PAYPILOT_MODEL` (default `anthropic/claude-sonnet-5-5`).
-Without the secret the Space still runs, in offline demo mode.
-
-## 3. Push the code
+## 3. Upload the code
 
 ```bash
-git remote add space https://huggingface.co/spaces/<your-username>/PayPilot
-git push space main
+hf upload <your-username>/PayPilot . --repo-type space \
+  --exclude ".venv/*" ".git/*" "**/__pycache__/*" ".pytest_cache/*" ".ruff_cache/*"
 ```
 
-The README front-matter (`sdk: gradio`, `sdk_version: 5.50.0`, `python_version: "3.11"`,
-`app_file: app.py`) tells Spaces how to build and launch the app. Build logs are under the **Logs** tab.
+Use `hf upload` rather than `git push`: the Hub refuses binary files (the fonts, the README images)
+pushed over plain git unless they go through LFS or Xet, and `hf upload` handles that for you.
+
+The README front matter (`sdk`, `sdk_version`, `python_version`, `app_file`) tells the Space how to
+build. Build output is under Logs.
 
 ## 4. Check
 
-Open the Space, click **Run demo with sample company**, approve the two gates and confirm the five
-files appear in **Outputs**.
+Open the Space, press Run the demo month, approve both steps and check that the five files show up
+under Outputs.
