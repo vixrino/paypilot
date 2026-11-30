@@ -1,4 +1,5 @@
-"""Dashboard charts (Plotly). Blue/amber palette checked for colour-vision deficiency on light and dark surfaces."""
+"""Dashboard charts (Plotly), in the PayPilot charter: noir bars on white; the trend sits on a noir card with a lime
+line and a dashed grey one (CVD separation checked; dash, legend and end labels carry identity too)."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ import plotly.graph_objects as go
 
 from agent.state import PayrollSession
 
-BLUE, AMBER, MUTED, NEUTRAL = "#3478F6", "#C47A3A", "#8A8F99", "#6B7280"
+NOIR, LIME, GREY, MUTED = "#111111", "#C6F432", "#9A9A9A", "#8A8F99"
 FONT = dict(family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif", size=12,
             color="#8A8F99")
 
@@ -43,7 +44,7 @@ def cost_breakdown(session: PayrollSession) -> go.Figure:
     total = sum(v for _, v in parts)
     labels, values = zip(*parts)
     fig = go.Figure(go.Bar(
-        x=values, y=labels, orientation="h", marker=dict(color=NEUTRAL, cornerradius=2), width=0.38,
+        x=values, y=labels, orientation="h", marker=dict(color=NOIR, cornerradius=4), width=0.38,
         text=[f"€{v:,.0f} · {v / total:.0%}" for v in values], textposition="outside", cliponaxis=False,
         hovertemplate="%{y}: €%{x:,.2f}<extra></extra>",
     ))
@@ -65,17 +66,18 @@ def trend(session: PayrollSession) -> go.Figure:
         monthly = pd.concat([monthly, pd.DataFrame([{"mois": session.period, "gross": p["gross"].sum(),
                                                        "cost": p["employer_cost"].sum()}])], ignore_index=True)
     fig = go.Figure()
-    for col, name, color in (("cost", "Employer cost", BLUE), ("gross", "Gross payroll", AMBER)):
+    for col, name, color, dash in (("cost", "Employer cost", LIME, "solid"), ("gross", "Gross payroll", GREY, "dot")):
         fig.add_trace(go.Scatter(
             x=monthly["mois"], y=monthly[col], name=name, mode="lines+markers+text",
-            line=dict(color=color, width=2),
+            line=dict(color=color, width=2, dash=dash),
             marker=dict(size=[0] * (len(monthly) - 1) + [9], color=color),
             text=[""] * (len(monthly) - 1) + [f"{name}: €{monthly[col].iloc[-1]:,.0f}"],
-            textposition="top left", textfont=dict(size=11),
+            textposition="top left", textfont=dict(size=11, color="#DDDDDD"),
             hovertemplate=f"{name}: €%{{y:,.0f}}<extra></extra>",
         ))
     fig = _layout(fig, title)
-    fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=1.08, x=0, yanchor="bottom"))
+    fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=1.08, x=0, yanchor="bottom",
+                                                        font=dict(color="#BBBBBB")))
     fig.update_xaxes(dtick="M1", tickformat="%b")
     fig.update_yaxes(tickformat=",.0f", tickprefix="€", nticks=5)
     return fig
