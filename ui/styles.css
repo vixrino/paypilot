@@ -11,7 +11,7 @@ footer { display: none !important; }
 #pp-nav .links a { color: var(--body-text-color-subdued); text-decoration: none; }
 #pp-nav .links a:hover { color: var(--body-text-color); }
 html { scroll-behavior: smooth; }
-#pp-nav .status { font-family: var(--font-mono); font-size: 12px; color: var(--body-text-color-subdued); }
+#pp-nav .status { font-family: var(--font-sans); font-size: 13px; font-weight: 500; letter-spacing: -.01em; color: var(--body-text-color-subdued); }
 #pp-nav .status i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px;
   background: var(--pp-graphite); vertical-align: 1px; }
 #pp-nav .status.live i { background: #C6F432; }
