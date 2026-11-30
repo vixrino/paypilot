@@ -1,4 +1,23 @@
-# Deploying to a Hugging Face Space
+# Deploying
+
+## GitHub Pages (in-browser, offline mode)
+
+Every push to `main` runs `.github/workflows/pages.yml`, which builds the Gradio-Lite version with
+`python scripts/build_site.py` and publishes it at https://vixrino.github.io/paypilot/. It is free and
+needs no server; the trade-off is that there is no API key, so it always runs the scripted offline mode.
+
+To try the build locally:
+
+```bash
+python scripts/build_site.py
+python -m http.server -d site 8000   # http://127.0.0.1:8000
+```
+
+If Gradio-Lite stops installing (it resolves some packages from PyPI at load time), regenerate
+`scripts/lite-pins.txt` with `uv pip compile --exclude-newer <Gradio-Lite release date>` as explained
+at the top of `scripts/build_site.py`.
+
+# Hugging Face Space (with Claude)
 
 ## 1. Create the Space
 
