@@ -22,18 +22,21 @@ from ui.theme import theme  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 CSS = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
-LOGO_PATH = str(ROOT / "assets" / "logo.svg")
 
-PAYROLL_COLUMNS = {"id": "ID", "nom": "Employee", "poste": "Role", "gross": "Gross €", "employee_contrib": "Empl. contrib €",
-                   "pas": "Tax at source €", "net_pay": "Net pay €", "employer_cost": "Employer cost €"}
+PAYROLL_COLUMNS = {"id": "ID", "nom": "Employee", "poste": "Role", "gross": "Gross", "employee_contrib": "Contributions",
+                   "pas": "Tax at source", "net_pay": "Net pay", "employer_cost": "Employer cost"}
 ANOMALY_COLUMNS = ["employee_id", "name", "rule", "severity", "detail", "payment_hold"]
-AUDIT_HEADERS = ["time (UTC)", "actor", "action", "status", "ms", "summary"]
+ANOMALY_HEADERS = {"employee_id": "ID", "name": "Employee", "rule": "Rule", "severity": "Severity", "detail": "Detail",
+                   "payment_hold": "Held"}
+RULE_NAMES = {"duplicate_employee": "Duplicate record", "below_minimum_wage": "Below minimum wage",
+              "suspicious_variation": "Unusual change", "net_negative": "Negative net pay"}
+AUDIT_HEADERS = ["Time (UTC)", "By", "Action", "Status", "ms", "Result"]
 
 ABOUT_MD = f"""
-## How PayPilot works
+### How it's built
 
-PayPilot is a **smolagents** `ToolCallingAgent` powered by **Claude** (`{MODEL_ID}` via LiteLLM).
-The agent plans, calls tools and explains; **every number comes from deterministic Python tools**.
+A smolagents `ToolCallingAgent` running on Claude (`{MODEL_ID}`, through LiteLLM). The model decides what to
+do next and explains what it found. Every number comes from plain Python.
 
 ```mermaid
 flowchart LR
@@ -85,11 +88,15 @@ def render(session: PayrollSession) -> tuple:
     audit_path.write_text(session.audit.to_json(), encoding="utf-8")
     if session.payroll is not None:
         payroll_df = session.payroll[list(PAYROLL_COLUMNS)].rename(columns=PAYROLL_COLUMNS)
-        payroll_df.insert(3, "Status", ["on hold" if i in session.on_hold else "ok" for i in session.payroll["id"]])
+        payroll_df.insert(3, "Status", ["Held" if i in session.on_hold else "" for i in session.payroll["id"]])
+        for col in list(PAYROLL_COLUMNS.values())[3:]:
+            payroll_df[col] = payroll_df[col].map(lambda v: f"{v:,.2f}")
     else:
         payroll_df = pd.DataFrame(columns=list(PAYROLL_COLUMNS.values()))
-    anomalies_df = pd.DataFrame(session.anomalies, columns=ANOMALY_COLUMNS) if session.anomalies else \
-        pd.DataFrame(columns=ANOMALY_COLUMNS)
+    anomalies_df = pd.DataFrame(session.anomalies or [], columns=ANOMALY_COLUMNS).rename(columns=ANOMALY_HEADERS)
+    anomalies_df["Held"] = anomalies_df["Held"].map({True: "Yes", False: ""})
+    anomalies_df["Rule"] = anomalies_df["Rule"].map(lambda r: RULE_NAMES.get(r, r))
+    anomalies_df["Severity"] = anomalies_df["Severity"].str.capitalize()
     gate = session.pending_gate()
     sepa_preview = Path(session.outputs["sepa_xml"]).read_text(encoding="utf-8")[:6000] \
         if _file(session, "sepa_xml") else ""
@@ -111,7 +118,7 @@ def render(session: PayrollSession) -> tuple:
         _file(session, "journal_csv"),
         _file(session, "report_md"),
         str(audit_path),
-        session.report_md or "_The report appears here once the pipeline has run._",
+        session.report_md or "Nothing yet. The report is written at the end of the run.",
         sepa_preview,
     )
 
@@ -132,14 +139,14 @@ def drive(session: PayrollSession, auto_approve: bool, files: dict, task: str | 
         except Exception as exc:  # noqa: BLE001 - never crash the demo
             session.force_offline = True
             session.chat.append({"role": "assistant", "content": (
-                f"⚠️ Claude is unavailable ({type(exc).__name__}: {str(exc)[:200]}). "
+                f"Claude is unavailable ({type(exc).__name__}: {str(exc)[:200]}). "
                 "Switching to offline mode with the same deterministic tools.")})
             yield render(session)
             continue
         gate = session.pending_gate()
         if gate and auto_approve:
             session.approve(gate, actor="human (auto-approve)")
-            session.chat.append({"role": "user", "content": f"✅ Approved **{gate}** (demo auto-approve)."})
+            session.chat.append({"role": "user", "content": f"Approved {gate} (auto-approve)."})
             task = None
             continue
         break
@@ -154,7 +161,7 @@ def new_session(files: dict | None = None) -> PayrollSession:
 
 def run_demo(auto_approve: bool):
     session = new_session()
-    session.chat.append({"role": "user", "content": "▶️ Run the full payroll cycle for the sample company."})
+    session.chat.append({"role": "user", "content": "Run November for the demo company."})
     yield from drive(session, auto_approve, {})
 
 
@@ -162,7 +169,7 @@ def run_on_files(hr_file: str | None, statement: str | None, auto_approve: bool)
     files = {"file": hr_file or "", "statement": statement or ""}
     session = new_session(files)
     name = Path(hr_file).name if hr_file else "the sample company"
-    session.chat.append({"role": "user", "content": f"▶️ Run the payroll cycle on {name}."})
+    session.chat.append({"role": "user", "content": f"Run the month on {name}."})
     yield from drive(session, auto_approve, files)
 
 
@@ -172,7 +179,7 @@ def approve(gate: str):
             yield render(session or new_session())
             return
         session.approve(gate)
-        session.chat.append({"role": "user", "content": f"✅ I approve the **{gate}** step."})
+        session.chat.append({"role": "user", "content": f"Approved: {gate}."})
         yield from drive(session, auto_approve, getattr(session, "files", {}))
     return handler
 
@@ -190,11 +197,11 @@ def chat(message: str, session: PayrollSession | None, auto_approve: bool):
     if any(w in message.lower() for w in ("run", "start", "go", "payroll", "continue", "lance")):
         yield from drive(session, auto_approve, getattr(session, "files", {}))
         return
-    status = ", ".join(f"{k}: {v}" for k, v in session.stages.items())
+    done = [k for k, v in session.stages.items() if v == "done"]
     session.chat.append({"role": "assistant", "content": (
-        "I'm running in **offline demo mode** (no `ANTHROPIC_API_KEY` set), so I can't hold a free-form "
-        "conversation — but I can run the whole cycle with the same deterministic tools. Say **run** or click "
-        f"**Run demo with sample company**.\n\nCurrent pipeline status: {status}.")})
+        "No API key is set here, so I can't chat freely. I can still run the month end to end: type **run** "
+        "or press **Run the demo month**."
+        + (f"\n\nDone so far: {', '.join(done)}." if done else ""))})
     yield render(session)
 
 
@@ -203,68 +210,78 @@ def reset():
 
 
 # --------------------------------------------------------------------------- layout
-with gr.Blocks(theme=theme, css=CSS, title="PayPilot — autonomous payroll agent", analytics_enabled=False) as demo:
+with gr.Blocks(theme=theme, css=CSS, title="PayPilot", analytics_enabled=False) as demo:
     state = gr.State(None)
-    hero = gr.HTML(components.hero(has_api_key()))
-    with gr.Row(equal_height=True):
-        demo_btn = gr.Button("▶  Run demo with sample company", variant="primary", size="lg", elem_id="demo-btn",
-                             scale=3)
-        auto_box = gr.Checkbox(label="Auto-approve gates (demo only)", value=False, scale=1)
-        reset_btn = gr.Button("Reset", variant="secondary", size="lg", scale=1)
+    gr.HTML(components.nav(has_api_key()))
+    gr.HTML(components.hero())
+    with gr.Row(elem_id="pp-cta"):
+        demo_btn = gr.Button("Run the demo month", variant="primary", elem_id="demo-btn")
+        reset_btn = gr.Button("Start over", variant="secondary", elem_id="reset-btn")
+        auto_box = gr.Checkbox(label="Approve automatically (demo only)", value=False, elem_id="auto-box",
+                               container=False)
+    gr.HTML(components.meta())
 
-    with gr.Tabs():
-        with gr.Tab("Agent", id="agent"):
-            timeline = gr.HTML()
-            with gr.Row():
-                with gr.Column(scale=3):
-                    chatbot = gr.Chatbot(type="messages", height=580, show_copy_button=True, label="PayPilot agent",
-                                         avatar_images=(None, LOGO_PATH), layout="panel",
-                                         placeholder="**Click “Run demo with sample company”** to watch the agent "
-                                                     "run a full payroll cycle, step by step.")
-                    with gr.Row():
-                        msg = gr.Textbox(placeholder="Ask PayPilot… e.g. “Why is E012 flagged?”", show_label=False,
-                                         scale=5, container=False)
-                        send = gr.Button("Send", variant="primary", scale=1)
-                with gr.Column(scale=2):
-                    with gr.Group(elem_id="gate-panel"):
-                        gate_md = gr.Markdown(elem_classes="gate-status")
-                        approve_pay = gr.Button("Approve payment (SEPA file)", interactive=False)
-                        approve_acc = gr.Button("Approve accounting (journal entries)", interactive=False)
-                    with gr.Accordion("Use your own files", open=False):
-                        hr_file = gr.File(label="HR / time file (CSV or XLSX)", file_types=[".csv", ".xlsx"],
-                                          type="filepath")
-                        stmt_file = gr.File(label="Bank statement (CSV)", file_types=[".csv"], type="filepath")
-                        run_files = gr.Button("Run on my files", variant="secondary")
-                    gr.Markdown("Simplified model, synthetic data — **not legal advice**. "
-                                "The SEPA file is a draft and is never sent.", elem_classes="disclaimer")
-            with gr.Accordion("Audit log (every tool call, timestamped)", open=False):
-                audit_df = gr.Dataframe(headers=AUDIT_HEADERS, wrap=True, interactive=False)
+    with gr.Column(elem_id="pp-window"):
+        gr.HTML(components.titlebar())
+        with gr.Tabs():
+            with gr.Tab("Agent", id="agent"):
+                timeline = gr.HTML()
+                with gr.Row():
+                    with gr.Column(scale=3):
+                        chatbot = gr.Chatbot(type="messages", height=560, show_label=False, elem_id="pp-chat",
+                                             layout="bubble",
+                                             placeholder="Press **Run the demo month** and the agent will work "
+                                                         "through November for the demo company.")
+                        with gr.Row():
+                            msg = gr.Textbox(placeholder="Ask something, e.g. why is E012 flagged?",
+                                             show_label=False, scale=5, container=False)
+                            send = gr.Button("Send", variant="secondary", scale=1, min_width=80)
+                    with gr.Column(scale=2, elem_id="pp-side"):
+                        with gr.Group(elem_id="pp-approvals"):
+                            gate_md = gr.HTML()
+                            approve_pay = gr.Button("Approve payment", interactive=False, size="md")
+                            approve_acc = gr.Button("Approve accounting", interactive=False, size="md")
+                        with gr.Accordion("Use your own files", open=False):
+                            hr_file = gr.File(label="HR export (CSV or XLSX)", file_types=[".csv", ".xlsx"],
+                                              type="filepath")
+                            stmt_file = gr.File(label="Bank statement (CSV)", file_types=[".csv"], type="filepath")
+                            run_files = gr.Button("Run on these files", variant="secondary")
+                        gr.HTML('<p class="pp-note">Simplified French payroll model, not legal advice. '
+                                'The transfer file is a draft and is never sent to a bank.</p>')
+                with gr.Accordion("Activity log", open=False):
+                    audit_df = gr.Dataframe(headers=AUDIT_HEADERS, wrap=True, interactive=False)
 
-        with gr.Tab("Dashboard", id="dashboard"):
-            kpis = gr.HTML()
-            with gr.Row():
-                chart_split = gr.Plot(show_label=False)
-                chart_trend = gr.Plot(show_label=False)
-            gr.Markdown("#### Anomalies")
-            anomalies_df = gr.Dataframe(interactive=False, wrap=True)
-            gr.Markdown("#### Payroll by employee")
-            payroll_df = gr.Dataframe(interactive=False)
+            with gr.Tab("Dashboard", id="dashboard"):
+                kpis = gr.HTML()
+                with gr.Row():
+                    with gr.Column():
+                        gr.HTML(components.heading("01", "Where the money goes"))
+                        chart_split = gr.Plot(show_label=False, container=False)
+                    with gr.Column():
+                        gr.HTML(components.heading("02", "Last six months"))
+                        chart_trend = gr.Plot(show_label=False, container=False)
+                gr.HTML(components.heading("03", "Flags"))
+                anomalies_df = gr.Dataframe(interactive=False, wrap=True, show_label=False)
+                gr.HTML(components.heading("04", "Everyone this month"))
+                payroll_df = gr.Dataframe(interactive=False, show_label=False)
 
-        with gr.Tab("Outputs", id="outputs"):
-            with gr.Row():
-                f_zip = gr.File(label="Payslips (ZIP of PDFs)", interactive=False)
-                f_sepa = gr.File(label="SEPA pain.001 XML (draft)", interactive=False)
-                f_journal = gr.File(label="Journal entries (CSV)", interactive=False)
-            with gr.Row():
-                f_report = gr.File(label="Monthly report (Markdown)", interactive=False)
-                f_audit = gr.File(label="Audit log (JSON)", interactive=False)
-            with gr.Accordion("Report preview", open=True):
+            with gr.Tab("Outputs", id="outputs"):
+                with gr.Row():
+                    f_zip = gr.File(label="Payslips · ZIP", interactive=False)
+                    f_sepa = gr.File(label="SEPA transfer · XML draft", interactive=False)
+                    f_journal = gr.File(label="Journal entries · CSV", interactive=False)
+                with gr.Row():
+                    f_report = gr.File(label="Monthly report · Markdown", interactive=False)
+                    f_audit = gr.File(label="Activity log · JSON", interactive=False)
+                gr.HTML(components.heading("01", "Report"))
                 report_md = gr.Markdown()
-            with gr.Accordion("SEPA XML preview", open=False):
-                sepa_code = gr.Code(language="html", interactive=False, show_label=False)
+                with gr.Accordion("SEPA file", open=False):
+                    sepa_code = gr.Code(language="html", interactive=False, show_label=False)
 
-        with gr.Tab("About", id="about"):
-            gr.Markdown(ABOUT_MD)
+            with gr.Tab("About", id="about"):
+                gr.Markdown(ABOUT_MD)
+
+    gr.HTML(components.sections())
 
     OUTPUTS = [state, chatbot, timeline, gate_md, approve_pay, approve_acc, audit_df, kpis, chart_split, chart_trend,
                payroll_df, anomalies_df, f_zip, f_sepa, f_journal, f_report, f_audit, report_md, sepa_code]

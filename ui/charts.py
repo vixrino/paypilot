@@ -1,4 +1,4 @@
-"""Dashboard charts (Plotly). Palette validated for light and dark surfaces; values are direct-labelled."""
+"""Dashboard charts (Plotly). Blue/amber palette checked for colour-vision deficiency on light and dark surfaces."""
 
 from __future__ import annotations
 
@@ -7,24 +7,25 @@ import plotly.graph_objects as go
 
 from agent.state import PayrollSession
 
-INDIGO, EMERALD, MUTED = "#6366F1", "#10B981", "#94A3B8"
-FONT = dict(family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", size=12)
+BLUE, AMBER, MUTED = "#3478F6", "#C47A3A", "#8A8F99"
+FONT = dict(family="-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, Roboto, Arial, sans-serif", size=12,
+            color="#8A8F99")
 
 
 def _layout(fig: go.Figure, title: str) -> go.Figure:
     fig.update_layout(
-        title=dict(text=title, x=0, font=dict(size=14)), font=FONT, height=330,
-        margin=dict(l=10, r=20, t=48, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        hoverlabel=dict(font=FONT), legend=dict(orientation="h", y=-0.15),
+        title=None, font=FONT, height=300,
+        margin=dict(l=4, r=16, t=12, b=4), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        hoverlabel=dict(font=FONT), legend=dict(orientation="h", y=-0.12, x=0),
     )
-    fig.update_xaxes(showgrid=False, linecolor="rgba(148,163,184,.4)")
-    fig.update_yaxes(gridcolor="rgba(148,163,184,.2)", zeroline=False)
+    fig.update_xaxes(showgrid=False, linecolor="rgba(138,143,153,.35)")
+    fig.update_yaxes(gridcolor="rgba(138,143,153,.16)", zeroline=False)
     return fig
 
 
 def _empty(title: str) -> go.Figure:
     fig = _layout(go.Figure(), title)
-    fig.add_annotation(text="Run the pipeline to see data", showarrow=False, font=dict(color=MUTED))
+    fig.add_annotation(text="Nothing yet. Run the demo first.", showarrow=False, font=dict(color=MUTED))
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
     return fig
@@ -42,9 +43,9 @@ def cost_breakdown(session: PayrollSession) -> go.Figure:
     total = sum(v for _, v in parts)
     labels, values = zip(*parts)
     fig = go.Figure(go.Bar(
-        x=values, y=labels, orientation="h", marker=dict(color=INDIGO, cornerradius=4),
-        text=[f"{v:,.0f} € · {v / total:.0%}" for v in values], textposition="outside", cliponaxis=False,
-        hovertemplate="%{y}: %{x:,.2f} €<extra></extra>",
+        x=values, y=labels, orientation="h", marker=dict(color=BLUE, cornerradius=4), width=0.55,
+        text=[f"€{v:,.0f} · {v / total:.0%}" for v in values], textposition="outside", cliponaxis=False,
+        hovertemplate="%{y}: €%{x:,.2f}<extra></extra>",
     ))
     fig = _layout(fig, title)
     fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
@@ -64,15 +65,15 @@ def trend(session: PayrollSession) -> go.Figure:
         monthly = pd.concat([monthly, pd.DataFrame([{"mois": session.period, "gross": p["gross"].sum(),
                                                        "cost": p["employer_cost"].sum()}])], ignore_index=True)
     fig = go.Figure()
-    for col, name, color in (("cost", "Employer cost", INDIGO), ("gross", "Gross payroll", EMERALD)):
+    for col, name, color in (("cost", "Employer cost", BLUE), ("gross", "Gross payroll", AMBER)):
         fig.add_trace(go.Scatter(
             x=monthly["mois"], y=monthly[col], name=name, mode="lines+markers+text",
             line=dict(color=color, width=2), marker=dict(size=8, line=dict(color="white", width=2)),
-            text=[""] * (len(monthly) - 1) + [f"{name}: {monthly[col].iloc[-1]:,.0f} €"],
+            text=[""] * (len(monthly) - 1) + [f"{name}: €{monthly[col].iloc[-1]:,.0f}"],
             textposition="top left", textfont=dict(size=11),
-            hovertemplate=f"{name}: %{{y:,.0f}} €<extra></extra>",
+            hovertemplate=f"{name}: €%{{y:,.0f}}<extra></extra>",
         ))
     fig = _layout(fig, title)
     fig.update_layout(hovermode="x unified")
-    fig.update_yaxes(tickformat=",.0f", ticksuffix=" €", rangemode="tozero")
+    fig.update_yaxes(tickformat=",.0f", tickprefix="€", rangemode="tozero")
     return fig
