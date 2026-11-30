@@ -1,0 +1,51 @@
+/* PayPilot custom styles — uses Gradio CSS variables so light/dark both work. */
+.gradio-container { max-width: 1280px !important; margin: 0 auto !important; }
+
+#hero { padding: 28px 28px 22px; border-radius: 18px; color: #fff;
+  background: radial-gradient(1200px 300px at 0% 0%, rgba(99,102,241,.55), transparent),
+              linear-gradient(120deg, #1E1B4B 0%, #312E81 45%, #065F46 100%); }
+#hero .brand { display: flex; align-items: center; gap: 14px; }
+#hero .brand svg { width: 52px; height: 52px; flex: none; }
+#hero h1 { margin: 0; font-size: 2.1rem; letter-spacing: -.02em; color: #fff; }
+#hero p.pitch { margin: 10px 0 14px; font-size: 1.08rem; max-width: 760px; color: #E0E7FF; }
+#hero .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#hero .chip { font-size: .78rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.22); color: #fff; }
+#hero .chip.live { background: rgba(16,185,129,.25); border-color: rgba(16,185,129,.6); }
+#hero .chip.offline { background: rgba(245,158,11,.22); border-color: rgba(245,158,11,.6); }
+
+#demo-btn { min-height: 52px; font-size: 1.05rem; font-weight: 600; }
+
+/* Pipeline timeline */
+.timeline { display: flex; gap: 6px; overflow-x: auto; padding: 6px 2px 10px; }
+.timeline .stage { flex: 1 1 0; min-width: 92px; text-align: center; position: relative; }
+.timeline .dot { width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center;
+  font-size: .95rem; font-weight: 700; border: 2px solid var(--border-color-primary);
+  background: var(--background-fill-secondary); color: var(--body-text-color-subdued); transition: all .3s ease; }
+.timeline .stage:not(:last-child)::after { content: ""; position: absolute; top: 17px; left: calc(50% + 20px);
+  right: calc(-50% + 20px); height: 2px; background: var(--border-color-primary); }
+.timeline .label { font-size: .8rem; font-weight: 600; color: var(--body-text-color); }
+.timeline .sub { font-size: .7rem; color: var(--body-text-color-subdued); }
+.timeline .done .dot { background: #10B981; border-color: #10B981; color: #fff; }
+.timeline .done:not(:last-child)::after { background: #10B981; }
+.timeline .running .dot { background: #6366F1; border-color: #6366F1; color: #fff; animation: pp-pulse 1s infinite; }
+.timeline .blocked .dot { background: #F59E0B; border-color: #F59E0B; color: #fff; }
+.timeline .error .dot { background: #DC2626; border-color: #DC2626; color: #fff; }
+@keyframes pp-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(99,102,241,.55); } 50% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } }
+
+/* KPI cards */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--border-color-primary);
+  background: var(--block-background-fill); }
+.kpi .k-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--body-text-color-subdued); }
+.kpi .k-value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; color: var(--body-text-color);
+  font-variant-numeric: tabular-nums; }
+.kpi .k-sub { font-size: .8rem; color: var(--body-text-color-subdued); margin-top: 2px; }
+.kpi.alert { border-color: #F59E0B; }
+
+/* Approval panel */
+#gate-panel { border: 1px dashed var(--border-color-primary); border-radius: 14px; padding: 6px 10px; }
+.gate-status { font-size: .9rem; }
+.disclaimer { font-size: .78rem; color: var(--body-text-color-subdued); }
+@media (max-width: 640px) { #hero { padding: 20px 16px; } #hero h1 { font-size: 1.6rem; } }
