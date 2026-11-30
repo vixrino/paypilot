@@ -21,7 +21,19 @@ from ui import charts, components  # noqa: E402
 from ui.theme import theme  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
-CSS = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
+FONTS = ROOT / "assets" / "fonts"
+gr.set_static_paths(paths=[FONTS])  # fonts are served by this app, never fetched from a font CDN
+
+
+def _font_face(family: str, file: str, weight: str) -> str:
+    url = f"/gradio_api/file={(FONTS / file).as_posix()}"
+    return (f"@font-face {{ font-family: '{family}'; src: url('{url}'); font-weight: {weight}; "
+            "font-style: normal; font-display: swap; }\n")
+
+
+CSS = (_font_face("Inter", "Inter-Variable.woff2", "100 900")
+       + _font_face("JetBrains Mono", "JetBrainsMono-Regular.ttf", "400")
+       + (ROOT / "ui" / "styles.css").read_text(encoding="utf-8"))
 
 PAYROLL_COLUMNS = {"id": "ID", "nom": "Employee", "poste": "Role", "gross": "Gross", "employee_contrib": "Contributions",
                    "pas": "Tax at source", "net_pay": "Net pay", "employer_cost": "Employer cost"}
